@@ -37,7 +37,7 @@ const { title, description, atual, nu } = Astro.props;
 				<nav aria-label="Principal">
 					<a class="so-largo" href={url("/")} aria-current={atual === "inicio" ? "page" : undefined}>Início</a>
 					<a href={url("/painel/")} aria-current={atual === "painel" ? "page" : undefined}>Sistema</a>
-					<a class="nav-cta" href={WHATS} rel="noopener">Pedir demonstração</a>
+					<a class="nav-cta" href={WHATS} target="_blank" rel="noopener">Pedir demonstração<span class="sr"> (abre em nova aba)</span></a>
 				</nav>
 			</div>
 		</header>
@@ -60,7 +60,7 @@ const { title, description, atual, nu } = Astro.props;
 					</nav>
 					<nav aria-label="Rodapé: contato">
 						<h2>Contato</h2>
-						<a href={WHATS} rel="noopener">Pedir demonstração</a>
+						<a href={WHATS} target="_blank" rel="noopener">Pedir demonstração<span class="sr"> (abre em nova aba)</span></a>
 						<a href={DOC_OFICIAL} rel="noopener">Documentação da Receita</a>
 					</nav>
 				</div>

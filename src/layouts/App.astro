@@ -38,7 +38,7 @@ const NAV = [
 			</nav>
 			<div class="lado-pe">
 				<p><strong>Ambiente de demonstração</strong>Empresas e valores fictícios.</p>
-				<a class="btn btn-whats" href={WHATS} rel="noopener">Quero no meu CNPJ</a>
+				<a class="btn btn-whats" href={WHATS} target="_blank" rel="noopener">Quero no meu CNPJ<span class="sr"> (abre em nova aba)</span></a>
 			</div>
 		</aside>
 		<div class="area">
@@ -78,7 +78,6 @@ const NAV = [
 	.avatar { display: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--ciano), var(--agua)); color: var(--bg); font: 700 .8rem var(--mono); }
 	.conteudo { padding: 1.1rem; display: grid; gap: 1.1rem; max-width: 1280px; }
 	.rodape-app { color: var(--sec); font-size: .78rem; padding: 0 1.1rem; max-width: 80ch; }
-	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 	@media (min-width: 900px) {
 		.app { grid-template-columns: 232px 1fr; }

@@ -96,3 +96,4 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9; pointer-events
 .rodape nav a:hover { color: var(--txt); }
 .rodape-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--borda); font-size: .8rem; }
 @media (max-width: 480px) { .rodape-grade > div { grid-column: auto; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
