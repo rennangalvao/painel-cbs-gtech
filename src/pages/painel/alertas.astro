@@ -3,7 +3,7 @@ import App from "../../layouts/App.astro";
 import { SITUACAO, url } from "../../data/site.mjs";
 import { carteiraDemo } from "../../lib/carteira.mjs";
 import { dinheiro } from "../../lib/cbs/situacao.mjs";
-import { alertasDaCarteira } from "../../lib/visao.mjs";
+import { alertasDaCarteira, cnpjBase } from "../../lib/visao.mjs";
 
 const alertas = alertasDaCarteira(await carteiraDemo());
 const soma = (nivel) => alertas.filter((a) => a.nivel === nivel).reduce((t, a) => t + a.valor, 0);
@@ -21,7 +21,7 @@ const soma = (nivel) => alertas.filter((a) => a.nivel === nivel).reduce((t, a) =
 				<span class={`sit ${a.nivel}`} data-sinal={SITUACAO[a.nivel].sinal}>{SITUACAO[a.nivel].rotulo}</span>
 				<div>
 					<h2>{a.titulo}</h2>
-					<p class="quem"><a href={url(`/painel/${a.cnpj}/`)}>{a.empresa}</a> · {a.ramo}</p>
+					<p class="quem"><a href={url(`/painel/${a.cnpj}/`)}>{a.empresa}</a> · CNPJ <span class="num">{cnpjBase(a.cnpj)}</span> · {a.ramo}</p>
 				</div>
 				<b class="num valor">{dinheiro(a.valor)}</b>
 				<p class="acao"><strong>O que fazer:</strong> {a.acao}</p>
