@@ -30,3 +30,4 @@ spec.md
 .specter-setup.log
 .serena/
 dist-cortex/
+.netlify/
