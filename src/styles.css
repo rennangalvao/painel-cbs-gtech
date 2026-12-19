@@ -85,5 +85,14 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9; pointer-events
 .aviso-demo { background: color-mix(in srgb, var(--cobre) 14%, var(--sup)); border: 1px solid color-mix(in srgb, var(--cobre) 50%, transparent); color: var(--txt); border-radius: 10px; padding: .7rem 1rem; font-size: .93rem; }
 .aviso-demo strong { color: var(--cobre); }
 
-.rodape { border-top: 1px solid var(--borda); padding: 2rem 0 3rem; color: var(--sec); font-size: .9rem; }
-.rodape p { margin: 0 0 .4rem; max-width: 75ch; }
+.rodape { border-top: 1px solid var(--borda); padding: 3rem 0 2rem; color: var(--sec); font-size: .9rem; }
+.rodape p { margin: 0; }
+.rodape-grade { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.rodape-grade > div { grid-column: span 2; }
+.rodape-grade > div p { margin-top: .7rem; max-width: 38ch; }
+.rodape nav { display: grid; gap: .15rem; align-content: start; justify-items: start; }
+.rodape h2 { font: 500 .75rem var(--mono); color: var(--txt); text-transform: uppercase; letter-spacing: .12em; margin: 0 0 .4rem; }
+.rodape nav a { color: var(--sec); text-decoration: none; padding: .35rem 0; }
+.rodape nav a:hover { color: var(--txt); }
+.rodape-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--borda); font-size: .8rem; }
+@media (max-width: 480px) { .rodape-grade > div { grid-column: auto; } }

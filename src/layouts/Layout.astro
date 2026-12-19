@@ -33,7 +33,7 @@ const { title, description, atual, nu } = Astro.props;
 			<>
 		<header class="topo">
 			<div class="wrap">
-				<a class="marca" href={url("/")}>G-TECH <b>Painel CBS</b></a>
+				<a class="marca" href={url("/")}>G-TECH <b>SYSTEMS</b></a>
 				<nav aria-label="Principal">
 					<a class="so-largo" href={url("/")} aria-current={atual === "inicio" ? "page" : undefined}>Início</a>
 					<a href={url("/painel/")} aria-current={atual === "painel" ? "page" : undefined}>Sistema</a>
@@ -46,11 +46,28 @@ const { title, description, atual, nu } = Astro.props;
 		</main>
 		<footer class="rodape">
 			<div class="wrap">
-				<p>© 2026 {EMPRESA.nome} · {EMPRESA.razao} · CNPJ {EMPRESA.cnpj} · {EMPRESA.cidade}</p>
-				<p>
-					Produto independente, sem vínculo com a Receita Federal. As empresas e os valores do painel são fictícios, gerados por
-					um simulador que segue a <a href={DOC_OFICIAL} rel="noopener">documentação pública da Apuração Assistida da CBS</a>.
-				</p>
+				<div class="rodape-grade">
+					<div>
+						<a class="marca" href={url("/")}>G-TECH <b>SYSTEMS</b></a>
+						<p>Painel CBS: débitos, créditos e pagamentos da Apuração Assistida numa tela só.</p>
+					</div>
+					<nav aria-label="Rodapé: sistema">
+						<h2>Sistema</h2>
+						<a href={url("/")}>Início</a>
+						<a href={url("/painel/")}>Visão geral</a>
+						<a href={url("/painel/empresas/")}>Empresas</a>
+						<a href={url("/painel/integracao/")}>Integração</a>
+					</nav>
+					<nav aria-label="Rodapé: contato">
+						<h2>Contato</h2>
+						<a href={WHATS} rel="noopener">Pedir demonstração</a>
+						<a href={DOC_OFICIAL} rel="noopener">Documentação da Receita</a>
+					</nav>
+				</div>
+				<div class="rodape-base">
+					<p>© 2026 {EMPRESA.nome}</p>
+					<p>Produto independente, sem vínculo com a Receita Federal. Empresas e valores do painel são fictícios, gerados por simulador.</p>
+				</div>
 			</div>
 		</footer>
 			</>

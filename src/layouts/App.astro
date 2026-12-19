@@ -26,7 +26,7 @@ const NAV = [
 <Layout title={`${titulo} · Painel CBS G-TECH`} description={description} nu>
 	<div class="app">
 		<aside class="lado">
-			<a class="marca" href={url("/")} aria-label="G-TECH Painel CBS: voltar ao site">G-TECH <b>CBS</b></a>
+			<a class="marca" href={url("/")} aria-label="G-TECH SYSTEMS: voltar ao site">G-TECH <b>SYSTEMS</b></a>
 			<nav aria-label="Sistema">
 				{NAV.map((n) => (
 					<a href={url(n.href)} aria-current={n.id === secao ? "page" : undefined}>
@@ -54,7 +54,7 @@ const NAV = [
 			<main id="conteudo" class="conteudo">
 				<slot />
 			</main>
-			<p class="rodape-app">Dados fictícios, gerados por simulador da API da Apuração Assistida da CBS. Produto da G-TECH SYSTEMS, sem vínculo com a Receita Federal.</p>
+			<p class="rodape-app">© 2026 G-TECH SYSTEMS · Produto independente, sem vínculo com a Receita Federal. Empresas e valores do painel são fictícios, gerados por simulador.</p>
 		</div>
 	</div>
 </Layout>
