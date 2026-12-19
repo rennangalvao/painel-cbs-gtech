@@ -3,7 +3,7 @@ import App from "../../layouts/App.astro";
 import { SITUACAO, url } from "../../data/site.mjs";
 import { carteiraDemo, posicaoDemo } from "../../lib/carteira.mjs";
 import { dinheiro } from "../../lib/cbs/situacao.mjs";
-import { alertasDaCarteira, vencimentos, porPeriodo } from "../../lib/visao.mjs";
+import { alertasDaCarteira, vencimentos, porPeriodo, cnpjBase } from "../../lib/visao.mjs";
 
 const carteira = await carteiraDemo();
 const hoje = posicaoDemo();
@@ -14,7 +14,7 @@ const agenda = vencimentos(carteira, hoje);
 const periodos = porPeriodo(carteira);
 const teto = Math.max(1, ...periodos.flatMap((p) => [p.debito, p.credito, p.pago]));
 const SERIES = [["debito", "ciano", "Débito apurado"], ["credito", "cobre", "Crédito das compras"], ["pago", "verde", "Pago"]];
-const consultas = carteira.flatMap((e) => e.consultas.map((c) => ({ ...c, empresa: e.nome }))).slice(0, 7);
+const consultas = carteira.flatMap((e) => e.consultas.map((c) => ({ ...c, empresa: `${e.nome} · ${cnpjBase(e.cnpj)}` }))).slice(0, 7);
 const data = (d) => d.toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
 const KPIS = [
 	{ rotulo: "CBS a pagar", valor: total("aPagar"), nota: `${agenda.length} vencimentos em aberto` },
@@ -88,7 +88,7 @@ const rosca = fatias.map((f) => { const de = acum; acum += (f.n / carteira.lengt
 			<ul class="acoes-lista">
 				{alertas.slice(0, 4).map((a) => (
 					<li class={a.nivel}>
-						<a href={url(`/painel/${a.cnpj}/`)}><strong>{a.empresa}</strong><span>{a.titulo}</span></a>
+						<a href={url(`/painel/${a.cnpj}/`)}><strong>{a.empresa}</strong><span>CNPJ <span class="num">{cnpjBase(a.cnpj)}</span> · {a.titulo}</span></a>
 						<b class="num">{dinheiro(a.valor)}</b>
 					</li>
 				))}
@@ -100,7 +100,7 @@ const rosca = fatias.map((f) => { const de = acum; acum += (f.n / carteira.lengt
 			<ul class="acoes-lista">
 				{agenda.slice(0, 4).map((v) => (
 					<li class={v.dias < 0 ? "vermelho" : v.dias <= 7 ? "amarelo" : "verde"}>
-						<a href={url(`/painel/${v.cnpj}/`)}><strong>{v.empresa}</strong><span>{v.dias < 0 ? `venceu em ${data(v.data)}` : `vence em ${data(v.data)}`} · período {v.pa}</span></a>
+						<a href={url(`/painel/${v.cnpj}/`)}><strong>{v.empresa}</strong><span>CNPJ <span class="num">{cnpjBase(v.cnpj)}</span> · {v.dias < 0 ? `venceu em ${data(v.data)}` : `vence em ${data(v.data)}`} · período {v.pa}</span></a>
 						<b class="num">{dinheiro(v.valor)}</b>
 					</li>
 				))}
