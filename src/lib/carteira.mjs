@@ -18,11 +18,13 @@ export async function montarCarteira({ empresas = EMPRESAS, hoje = posicaoDemo()
 			try {
 				const arquivos = await Promise.all(APIS.map((api) => consultar({ base, token: `sim-${empresa.cnpj}`, api, cnpj: empresa.cnpj, fetch })));
 				const dados = Object.fromEntries(APIS.map((api, i) => [api, arquivos[i].apuracao]));
-				return { ...empresa, dados, ...resumir(dados, hoje) };
+				// registro do que foi consultado, para a tela de integração
+				const consultas = arquivos.map((a, i) => ({ api: APIS[i], tiquete: a.tiqueteSolicitacao, geradoEm: a.geradoEm, registros: a.apuracao.reduce((t, g) => t + (g.debitos ?? g.creditos ?? g.pagamentos).length, 0) }));
+				return { ...empresa, dados, consultas, ...resumir(dados, hoje) };
 			} catch (e) {
 				// uma empresa que falha não derruba a carteira (spec, edge cases)
 				console.warn(`carteira: ${empresa.nome} sem dados: ${e.message}`);
-				return { ...empresa, dados: null, cor: "semdados", motivo: "Não foi possível consultar a Receita agora.", totais: null };
+				return { ...empresa, dados: null, consultas: [], alertas: [], cor: "semdados", motivo: "Não foi possível consultar a Receita agora.", totais: null };
 			}
 		}),
 	);

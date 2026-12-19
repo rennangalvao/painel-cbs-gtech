@@ -1,0 +1,132 @@
+---
+// Moldura do sistema: menu lateral (vira barra inferior no celular) e barra superior.
+import Layout from "./Layout.astro";
+import { WHATS, url } from "../data/site.mjs";
+import { carteiraDemo, posicaoDemo } from "../lib/carteira.mjs";
+import { alertasDaCarteira } from "../lib/visao.mjs";
+
+interface Props {
+	titulo: string;
+	secao: "visao" | "empresas" | "alertas" | "vencimentos" | "integracao";
+	description?: string;
+}
+const { titulo, secao, description = "Painel CBS da G-TECH: demonstração com empresas fictícias." } = Astro.props;
+const nAlertas = alertasDaCarteira(await carteiraDemo()).length;
+const posicao = posicaoDemo().toLocaleDateString("pt-BR", { timeZone: "UTC" });
+// ícones: traço único de 1.6, desenhados em grade de 20
+const NAV = [
+	{ id: "visao", rotulo: "Visão geral", href: "/painel/", d: "M3 11h6V3H3zm8 6h6V9h-6zM3 17h6v-3H3zm8-11h6V3h-6z" },
+	{ id: "empresas", rotulo: "Empresas", href: "/painel/empresas/", d: "M3 17V6l6-3v14M9 17V8h8v9M2 17h16M12 11h2m-2 3h2M5.5 8h1m-1 3h1m-1 3h1" },
+	{ id: "alertas", rotulo: "Alertas", href: "/painel/alertas/", d: "M10 3 2 16.5h16zM10 8v4m0 2.5v.2", conta: nAlertas },
+	{ id: "vencimentos", rotulo: "Vencimentos", href: "/painel/vencimentos/", d: "M3 5h14v12H3zM3 9h14M7 3v3m6-3v3M7 12.5h2m2 0h2" },
+	{ id: "integracao", rotulo: "Integração", href: "/painel/integracao/", d: "M7 7 4 10l3 3m6-6 3 3-3 3M11.5 5l-3 10" },
+];
+---
+
+<Layout title={`${titulo} · Painel CBS G-TECH`} description={description} nu>
+	<div class="app">
+		<aside class="lado">
+			<a class="marca" href={url("/")} aria-label="G-TECH Painel CBS: voltar ao site">G-TECH <b>CBS</b></a>
+			<nav aria-label="Sistema">
+				{NAV.map((n) => (
+					<a href={url(n.href)} aria-current={n.id === secao ? "page" : undefined}>
+						<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={n.d} /></svg>
+						<span>{n.rotulo}</span>
+						{n.conta ? <b class="conta" aria-label={`${n.conta} alertas`}>{n.conta}</b> : null}
+					</a>
+				))}
+			</nav>
+			<div class="lado-pe">
+				<p><strong>Ambiente de demonstração</strong>Empresas e valores fictícios.</p>
+				<a class="btn btn-whats" href={WHATS} rel="noopener">Quero no meu CNPJ</a>
+			</div>
+		</aside>
+		<div class="area">
+			<header class="barra-topo">
+				<h1 class="titulo-tela">{titulo}</h1>
+				<form class="busca" action={url("/painel/empresas/")} role="search">
+					<label class="sr" for="busca-topo">Buscar empresa</label>
+					<input id="busca-topo" type="search" name="nome" placeholder="Buscar empresa" autocomplete="off" />
+				</form>
+				<span class="amb" title="Dados gerados por simulador da API da Receita"><i></i>Demonstração · posição {posicao}</span>
+				<span class="avatar" aria-hidden="true">GT</span>
+			</header>
+			<main id="conteudo" class="conteudo">
+				<slot />
+			</main>
+			<p class="rodape-app">Dados fictícios, gerados por simulador da API da Apuração Assistida da CBS. Produto da G-TECH SYSTEMS, sem vínculo com a Receita Federal.</p>
+		</div>
+	</div>
+</Layout>
+
+<style is:global>
+	/* Moldura e peças compartilhadas pelas telas do sistema. */
+	.app { display: grid; min-height: 100dvh; }
+	.lado { position: fixed; inset: auto 0 0 0; z-index: 6; background: color-mix(in srgb, var(--sup) 94%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--borda); }
+	.lado .marca, .lado-pe { display: none; }
+	.lado nav { display: flex; justify-content: space-around; }
+	.lado nav a { position: relative; display: grid; justify-items: center; gap: .15rem; flex: 1; padding: .55rem .2rem calc(.55rem + env(safe-area-inset-bottom)); color: var(--sec); text-decoration: none; font-size: .68rem; }
+	.lado nav a[aria-current] { color: var(--ciano); }
+	.conta { position: absolute; top: .3rem; left: calc(50% + .4rem); min-width: 1.1rem; padding: 0 .3rem; border-radius: 99px; background: var(--vermelho); color: var(--bg); font: 700 .65rem/1.1rem var(--mono); text-align: center; }
+	.area { min-width: 0; padding-bottom: 5rem; }
+	.barra-topo { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1.1rem; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borda); }
+	.titulo-tela { font-size: 1.25rem; margin: 0; margin-right: auto; letter-spacing: -.01em; }
+	.busca { display: none; }
+	.busca input, .campo { min-height: 40px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--txt); font: inherit; font-size: .9rem; }
+	.amb { display: inline-flex; align-items: center; gap: .45rem; font: 500 .72rem var(--mono); color: var(--cobre); border: 1px solid color-mix(in srgb, var(--cobre) 50%, transparent); background: color-mix(in srgb, var(--cobre) 10%, transparent); padding: .3rem .65rem; border-radius: 99px; }
+	.amb i { width: 6px; height: 6px; border-radius: 50%; background: var(--cobre); }
+	.avatar { display: none; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--ciano), var(--agua)); color: var(--bg); font: 700 .8rem var(--mono); }
+	.conteudo { padding: 1.1rem; display: grid; gap: 1.1rem; max-width: 1280px; }
+	.rodape-app { color: var(--sec); font-size: .78rem; padding: 0 1.1rem; max-width: 80ch; }
+	.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+	@media (min-width: 900px) {
+		.app { grid-template-columns: 232px 1fr; }
+		.lado { position: sticky; inset: 0 auto auto 0; height: 100dvh; display: flex; flex-direction: column; gap: 1.2rem; padding: 1.1rem .8rem; border-top: 0; border-right: 1px solid var(--borda); backdrop-filter: none; background: var(--sup); }
+		.lado .marca { display: block; padding: .3rem .6rem; font-size: 1.15rem; }
+		.lado nav { flex-direction: column; gap: .15rem; }
+		.lado nav a { display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border-radius: 9px; font-size: .92rem; transition: background .15s, color .15s; }
+		.lado nav a:hover { background: var(--sup2); color: var(--txt); }
+		.lado nav a[aria-current] { background: color-mix(in srgb, var(--ciano) 14%, transparent); color: var(--txt); box-shadow: inset 2px 0 0 var(--ciano); }
+		.conta { position: static; margin-left: auto; }
+		.lado-pe { display: grid; gap: .7rem; margin-top: auto; padding: .9rem; border: 1px solid var(--borda); border-radius: 12px; background: var(--bg); font-size: .8rem; color: var(--sec); }
+		.lado-pe p { margin: 0; }
+		.lado-pe strong { display: block; color: var(--txt); margin-bottom: .2rem; }
+		.lado-pe .btn { min-height: 40px; padding: .4rem .8rem; font-size: .85rem; justify-content: center; }
+		.area { padding-bottom: 2rem; }
+		.barra-topo { padding: .8rem 1.6rem; }
+		.busca, .avatar { display: grid; }
+		.busca input { width: 240px; }
+		.conteudo { padding: 1.6rem; gap: 1.3rem; }
+		.rodape-app { padding: 0 1.6rem; }
+	}
+
+	/* Peças */
+	.painel-cartao { padding: 1.1rem 1.2rem; display: grid; gap: .9rem; align-content: start; min-width: 0; }
+	.painel-cartao > header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+	.painel-cartao h2 { font: 600 1rem Inter, system-ui, sans-serif; letter-spacing: 0; margin: 0; }
+	.painel-cartao header a { font-size: .85rem; white-space: nowrap; }
+	.kpis { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+	.kpi { padding: .95rem 1.1rem; display: grid; gap: .25rem; }
+	.kpi dt { color: var(--sec); font-size: .82rem; }
+	.kpi dd { margin: 0; font-size: clamp(1.05rem, 3.2vw, 1.5rem); }
+	.kpi small { color: var(--sec); font-size: .76rem; }
+	.rolagem { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); background: var(--sup); }
+	.tabela { border-collapse: collapse; width: 100%; font-size: .88rem; }
+	.tabela th, .tabela td { padding: .65rem .9rem; text-align: left; border-top: 1px solid var(--borda); white-space: nowrap; }
+	.tabela thead th { border-top: 0; color: var(--sec); font-weight: 500; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; background: color-mix(in srgb, var(--sup2) 60%, transparent); }
+	.tabela tbody tr { transition: background .12s; }
+	.tabela tbody tr:hover { background: color-mix(in srgb, var(--ciano) 6%, transparent); }
+	.tabela .dir { text-align: right; }
+	.tabela a { color: var(--txt); font-weight: 600; text-decoration: none; }
+	.tabela a:hover { color: var(--ciano); }
+	.tabela small { display: block; color: var(--sec); font-weight: 400; }
+	.vazio-msg { color: var(--sec); margin: 0; }
+	.ponto::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cor); margin-right: .4rem; }
+	.ciano { --cor: var(--ciano); }
+	.ferramentas { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: end; }
+	.ferramentas label { display: grid; gap: .3rem; color: var(--sec); font-size: .78rem; }
+	.bt { display: inline-flex; align-items: center; gap: .4rem; min-height: 40px; padding: 0 .9rem; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--txt); font: 500 .88rem Inter, system-ui, sans-serif; cursor: pointer; text-decoration: none; transition: border-color .15s, transform .1s; }
+	.bt:hover { border-color: var(--ciano); }
+	.bt:active { transform: scale(.97); }
+</style>

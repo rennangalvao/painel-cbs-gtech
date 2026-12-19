@@ -74,3 +74,20 @@ test("uma empresa que falha não derruba a carteira", async () => {
 	assert.equal(carteira.find((e) => e.cnpj === "10000003").cor, "semdados");
 	assert.equal(carteira.filter((e) => e.cor !== "semdados").length, EMPRESAS.length - 1);
 });
+
+test("visões do sistema: alertas ordenados, agenda de vencimentos e períodos batem com a carteira", async () => {
+	const { alertasDaCarteira, vencimentos, porPeriodo } = await import("../src/lib/visao.mjs");
+	const carteira = await montarCarteira({ hoje });
+	const alertas = alertasDaCarteira(carteira);
+	assert.equal(alertas[0].nivel, "vermelho");
+	assert.ok(alertas.every((a) => a.acao && a.valor > 0));
+	assert.equal(alertas.filter((a) => a.nivel === "vermelho").length, carteira.filter((e) => e.cor === "vermelho").length);
+	const agenda = vencimentos(carteira, hoje);
+	assert.ok(agenda[0].dias < 0, "o vencido vem primeiro");
+	const total = (lista, f) => Math.round(lista.reduce((t, x) => t + f(x), 0) * 100);
+	assert.equal(total(agenda, (v) => v.valor), total(carteira, (e) => e.totais?.aPagar ?? 0));
+	const periodos = porPeriodo(carteira);
+	assert.deepEqual(periodos.map((p) => p.pa), ["10/2026", "11/2026", "12/2026"]);
+	assert.equal(total(periodos, (p) => p.aberto), total(carteira, (e) => e.totais?.aPagar ?? 0));
+	assert.equal(carteira[0].consultas.length, 4);
+});

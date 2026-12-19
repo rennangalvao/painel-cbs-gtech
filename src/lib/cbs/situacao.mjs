@@ -46,5 +46,11 @@ export function resumir({ debitos, creditos, pagamentos, recolhimentos }, hoje) 
 		cor = "vermelho";
 		motivo = `${dinheiro(totais.vencido)} de CBS vencida e sem pagamento.` + (totais.creditoTravado ? ` Há também ${dinheiro(totais.creditoTravado)} de crédito travado.` : "");
 	}
-	return { cor, motivo, totais };
+	// Alertas: o que fazer, do mais grave para o mais leve. A saída do RAD está na documentação oficial
+	// ("recolhimentos que extinguem débitos de fornecedores e apropriam créditos das aquisições").
+	const alertas = [];
+	if (vencido) alertas.push({ nivel: "vermelho", titulo: "CBS vencida e sem pagamento", valor: totais.vencido, acao: "Emitir o DARF e pagar. Débito em aberto acumula multa e juros." });
+	if (aVencer) alertas.push({ nivel: "amarelo", titulo: `CBS vence em ${proximo.toLocaleDateString("pt-BR", { timeZone: "UTC" })}`, valor: Math.round(aVencer * 100) / 100, acao: "Programar o pagamento ou confirmar se o cliente vai recolher na compra." });
+	if (totais.creditoTravado) alertas.push({ nivel: "amarelo", titulo: `Crédito travado em ${travados} ${travados === 1 ? "nota" : "notas"}`, valor: totais.creditoTravado, acao: "Cobrar o fornecedor ou recolher a CBS como adquirente para liberar o crédito." });
+	return { cor, motivo, totais, alertas };
 }

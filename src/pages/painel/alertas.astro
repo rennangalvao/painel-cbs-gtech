@@ -1,0 +1,43 @@
+---
+import App from "../../layouts/App.astro";
+import { SITUACAO, url } from "../../data/site.mjs";
+import { carteiraDemo } from "../../lib/carteira.mjs";
+import { dinheiro } from "../../lib/cbs/situacao.mjs";
+import { alertasDaCarteira } from "../../lib/visao.mjs";
+
+const alertas = alertasDaCarteira(await carteiraDemo());
+const soma = (nivel) => alertas.filter((a) => a.nivel === nivel).reduce((t, a) => t + a.valor, 0);
+---
+
+<App titulo="Alertas" secao="alertas">
+	<dl class="kpis">
+		<div class="cartao kpi"><dt class="ponto vermelho">Urgentes</dt><dd class="num">{alertas.filter((a) => a.nivel === "vermelho").length}</dd><small>{dinheiro(soma("vermelho"))} em jogo</small></div>
+		<div class="cartao kpi"><dt class="ponto amarelo">De atenção</dt><dd class="num">{alertas.filter((a) => a.nivel === "amarelo").length}</dd><small>{dinheiro(soma("amarelo"))} em jogo</small></div>
+	</dl>
+	{alertas.length === 0 && <p class="cartao vazio-msg">Nenhum alerta. A carteira está em dia.</p>}
+	<ul class="alertas">
+		{alertas.map((a, i) => (
+			<li class={`cartao ${a.nivel}`} data-surge style={`--i:${Math.min(i, 6)}`}>
+				<span class={`sit ${a.nivel}`} data-sinal={SITUACAO[a.nivel].sinal}>{SITUACAO[a.nivel].rotulo}</span>
+				<div>
+					<h2>{a.titulo}</h2>
+					<p class="quem"><a href={url(`/painel/${a.cnpj}/`)}>{a.empresa}</a> · {a.ramo}</p>
+				</div>
+				<b class="num valor">{dinheiro(a.valor)}</b>
+				<p class="acao"><strong>O que fazer:</strong> {a.acao}</p>
+			</li>
+		))}
+	</ul>
+</App>
+
+<style>
+	.alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: .7rem; }
+	.alertas li { display: grid; gap: .6rem 1.2rem; padding: 1rem 1.2rem; border-left: 4px solid var(--cor); align-items: center; }
+	.alertas h2 { font: 600 1rem Inter, system-ui, sans-serif; letter-spacing: 0; margin: 0; color: var(--txt); }
+	.alertas .sit { justify-self: start; }
+	.quem { margin: 0; color: var(--sec); font-size: .86rem; }
+	.valor { color: var(--txt); font-weight: 500; font-size: 1.05rem; }
+	.acao { margin: 0; color: var(--sec); font-size: .9rem; }
+	.acao strong { color: var(--txt); font-weight: 600; }
+	@media (min-width: 800px) { .alertas li { grid-template-columns: 7.5rem 1fr auto; } .acao { grid-column: 2 / -1; } }
+</style>

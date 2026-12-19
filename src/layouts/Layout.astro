@@ -7,8 +7,9 @@ interface Props {
 	title: string;
 	description: string;
 	atual?: "inicio" | "painel";
+	nu?: boolean; // sem cabeçalho e rodapé do site: o painel traz a própria moldura
 }
-const { title, description, atual } = Astro.props;
+const { title, description, atual, nu } = Astro.props;
 ---
 
 <!doctype html>
@@ -28,13 +29,15 @@ const { title, description, atual } = Astro.props;
 	</head>
 	<body>
 		<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+		{nu ? <slot /> : (
+			<>
 		<header class="topo">
 			<div class="wrap">
 				<a class="marca" href={url("/")}>G-TECH <b>Painel CBS</b></a>
 				<nav aria-label="Principal">
 					<a class="so-largo" href={url("/")} aria-current={atual === "inicio" ? "page" : undefined}>Início</a>
-					<a href={url("/painel/")} aria-current={atual === "painel" ? "page" : undefined}>Painel</a>
-					<a href={WHATS} rel="noopener">WhatsApp</a>
+					<a href={url("/painel/")} aria-current={atual === "painel" ? "page" : undefined}>Sistema</a>
+					<a class="nav-cta" href={WHATS} rel="noopener">Pedir demonstração</a>
 				</nav>
 			</div>
 		</header>
@@ -50,6 +53,8 @@ const { title, description, atual } = Astro.props;
 				</p>
 			</div>
 		</footer>
+			</>
+		)}
 		<script>
 			import { iniciar } from "../scripts/vida.ts";
 			iniciar();

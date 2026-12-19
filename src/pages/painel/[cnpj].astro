@@ -1,5 +1,5 @@
 ---
-import Layout from "../../layouts/Layout.astro";
+import App from "../../layouts/App.astro";
 import { SITUACAO, WHATS, url } from "../../data/site.mjs";
 import { carteiraDemo, posicaoDemo } from "../../lib/carteira.mjs";
 import { dinheiro, vencimentoDoPa } from "../../lib/cbs/situacao.mjs";
@@ -22,17 +22,16 @@ const TIPO = { 1: "Adquirente (RAD)", 2: "Contribuinte (PCONT)" };
 const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) => p.composicao.map((c) => ({ ...c, dataArrecadacao: g.dataArrecadacao, numeroDARF: p.numeroDARF, tipo: p.tipo }))));
 ---
 
-<Layout title={`${e.nome} · Painel CBS G-TECH`} description={`Detalhe da CBS de ${e.nome} (empresa fictícia de demonstração).`} atual="painel">
-	<section class="wrap detalhe">
-		<p class="aviso-demo"><strong>Demonstração.</strong> Empresa e valores fictícios, gerados por simulador da API da Receita.</p>
-		<p class="volta"><a href={url("/painel/")}>← Carteira</a></p>
+<App titulo={e.nome} secao="empresas" description={`Detalhe da CBS de ${e.nome} (empresa fictícia de demonstração).`}>
+	<section class="detalhe">
+		<p class="volta"><a href={url("/painel/empresas/")}>← Empresas</a></p>
 		<span class={`sit ${e.cor}`} data-sinal={SITUACAO[e.cor].sinal}>{SITUACAO[e.cor].rotulo}</span>
-		<h1 style={`view-transition-name:e${e.cnpj}`}>{e.nome}</h1>
+		<p class="nome" style={`view-transition-name:e${e.cnpj}`}>{e.nome}</p>
 		<p class="meta">{e.ramo} · {e.cidade} · CNPJ base <span class="num">{cnpjFmt}</span></p>
 		<p class="motivo">{e.motivo}</p>
 
 		{!d ? (
-			<p class="cartao">Sem dados desta empresa agora. <a href={url("/painel/")}>Voltar à carteira</a></p>
+			<p class="cartao">Sem dados desta empresa agora. <a href={url("/painel/empresas/")}>Voltar às empresas</a></p>
 		) : (
 			<>
 				<dl class="grade totais">
@@ -117,16 +116,16 @@ const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) =
 
 		<div class="acoes">
 			<a class="btn btn-whats" href={WHATS} rel="noopener">Quero isso com os dados da minha empresa</a>
-			<a class="btn btn-linha" href={url("/painel/")}>Voltar à carteira</a>
+			<a class="btn btn-linha" href={url("/painel/empresas/")}>Voltar às empresas</a>
 		</div>
 	</section>
-</Layout>
+</App>
 
 <style>
-	.detalhe { padding: 1.5rem 0 4rem; }
-	.volta { margin: 1.2rem 0; }
+	.detalhe { min-width: 0; }
+	.volta { margin: 0 0 .8rem; }
 	.volta a { display: inline-block; padding: .6rem 0; }
-	h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: .8rem 0 .2rem; }
+	.nome { font: 750 clamp(1.7rem, 5vw, 2.4rem)/1.1 "Bricolage Grotesque Variable", Inter, sans-serif; letter-spacing: -.03em; margin: .7rem 0 .2rem; }
 	h2 { font-size: 1.3rem; margin: 2.5rem 0 .8rem; }
 	.meta { color: var(--sec); }
 	.motivo { font-size: 1.1rem; max-width: 70ch; }

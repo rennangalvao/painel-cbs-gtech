@@ -1,0 +1,127 @@
+---
+import App from "../../layouts/App.astro";
+import { SITUACAO, url } from "../../data/site.mjs";
+import { carteiraDemo } from "../../lib/carteira.mjs";
+import { dinheiro } from "../../lib/cbs/situacao.mjs";
+
+const peso = { vermelho: 0, amarelo: 1, semdados: 2, verde: 3 };
+const carteira = [...(await carteiraDemo())].sort((a, b) => peso[a.cor] - peso[b.cor] || a.nome.localeCompare(b.nome));
+const ramos = [...new Set(carteira.map((e) => e.ramo))].sort();
+const COLUNAS = [["aPagar", "CBS a pagar"], ["vencido", "Vencida"], ["creditoDisponivel", "Crédito disponível"], ["creditoTravado", "Crédito travado"]];
+const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0), 0);
+---
+
+<App titulo="Empresas" secao="empresas">
+	<dl class="kpis" aria-live="polite">
+		{COLUNAS.map(([campo, rotulo]) => <div class="cartao kpi"><dt>{rotulo}</dt><dd class="num" data-total={campo} data-valor="0">{dinheiro(total(campo))}</dd></div>)}
+	</dl>
+
+	<form class="ferramentas" id="filtros">
+		<fieldset>
+			<legend>Situação</legend>
+			<label><input type="radio" name="cor" value="" checked /><span>Todas <b>{carteira.length}</b></span></label>
+			{["vermelho", "amarelo", "verde"].map((cor) => (
+				<label><input type="radio" name="cor" value={cor} /><span class={cor}>{SITUACAO[cor].rotulo} <b>{carteira.filter((e) => e.cor === cor).length}</b></span></label>
+			))}
+		</fieldset>
+		<label>Buscar<input class="campo" type="search" name="nome" placeholder="Nome da empresa" autocomplete="off" /></label>
+		<label>Ramo
+			<select class="campo" name="ramo"><option value="">Todos</option>{ramos.map((r) => <option>{r}</option>)}</select>
+		</label>
+		<button class="bt" type="button" id="csv">Exportar CSV</button>
+	</form>
+
+	<div class="rolagem" role="region" aria-label="Empresas da carteira" tabindex="0">
+		<table class="tabela" id="tabela">
+			<thead>
+				<tr>
+					<th><button type="button" data-ordem="nome">Empresa</button></th>
+					<th><button type="button" data-ordem="peso">Situação</button></th>
+					{COLUNAS.map(([campo, rotulo]) => <th class="dir"><button type="button" data-ordem={campo}>{rotulo}</button></th>)}
+				</tr>
+			</thead>
+			<tbody>
+				{carteira.map((e) => (
+					<tr data-cor={e.cor} data-ramo={e.ramo} data-nome={e.nome.toLowerCase()} data-peso={peso[e.cor]} data-totais={JSON.stringify(e.totais ?? {})} data-csv={JSON.stringify([e.nome, e.cnpj, e.ramo, e.cidade, SITUACAO[e.cor].rotulo, ...COLUNAS.map(([c]) => e.totais?.[c] ?? 0), e.motivo])}>
+						<td><a href={url(`/painel/${e.cnpj}/`)} style={`view-transition-name:e${e.cnpj}`}>{e.nome}</a><small>{e.ramo} · {e.cidade}</small></td>
+						<td><span class={`sit ${e.cor}`} data-sinal={SITUACAO[e.cor].sinal}>{SITUACAO[e.cor].rotulo}</span></td>
+						{COLUNAS.map(([c]) => <td class="num dir">{e.totais ? dinheiro(e.totais[c]) : "—"}</td>)}
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+	<p class="cartao" id="vazio" hidden>Nenhuma empresa com esse filtro. <button class="bt" type="reset" form="filtros">Limpar filtros</button></p>
+</App>
+
+<script>
+	// Sem JavaScript a tabela inteira continua visível; o script filtra, ordena, soma e exporta.
+	import { contar } from "../../scripts/vida.ts";
+	const form = document.getElementById("filtros") as HTMLFormElement;
+	const corpo = document.querySelector<HTMLElement>("#tabela tbody")!;
+	const linhas = () => [...corpo.querySelectorAll<HTMLElement>("tr")];
+	const visiveis = () => linhas().filter((tr) => !tr.hidden);
+
+	function aplicar() {
+		const dados = new FormData(form);
+		const cor = dados.get("cor"), ramo = dados.get("ramo"), nome = String(dados.get("nome")).trim().toLowerCase();
+		const soma: Record<string, number> = {};
+		for (const tr of linhas()) {
+			tr.hidden = !((!cor || tr.dataset.cor === cor) && (!ramo || tr.dataset.ramo === ramo) && tr.dataset.nome!.includes(nome));
+			if (tr.hidden) continue;
+			for (const [k, v] of Object.entries(JSON.parse(tr.dataset.totais!))) soma[k] = (soma[k] ?? 0) + (v as number);
+		}
+		for (const dd of document.querySelectorAll<HTMLElement>("[data-total]")) contar(dd, Math.round((soma[dd.dataset.total!] ?? 0) * 100) / 100);
+		document.getElementById("vazio")!.hidden = visiveis().length > 0;
+	}
+	form.addEventListener("input", aplicar);
+	form.addEventListener("reset", () => setTimeout(aplicar));
+
+	// ordenar: primeiro clique decrescente nos valores, crescente em texto; clicar de novo inverte
+	let atual = "", sentido = 1;
+	for (const bt of document.querySelectorAll<HTMLElement>("[data-ordem]")) {
+		bt.addEventListener("click", () => {
+			const campo = bt.dataset.ordem!;
+			sentido = atual === campo ? -sentido : campo === "nome" || campo === "peso" ? 1 : -1;
+			atual = campo;
+			const valor = (tr: HTMLElement) => (campo === "nome" ? tr.dataset.nome! : campo === "peso" ? Number(tr.dataset.peso) : (JSON.parse(tr.dataset.totais!)[campo] ?? 0));
+			corpo.append(...linhas().sort((a, b) => { const x = valor(a), y = valor(b); return (x < y ? -1 : x > y ? 1 : 0) * sentido; }));
+			for (const th of document.querySelectorAll("#tabela th")) th.removeAttribute("aria-sort");
+			bt.closest("th")!.setAttribute("aria-sort", sentido === 1 ? "ascending" : "descending");
+		});
+	}
+
+	document.getElementById("csv")!.addEventListener("click", () => {
+		const cab = ["Empresa", "CNPJ base", "Ramo", "Cidade", "Situação", "CBS a pagar", "Vencida", "Crédito disponível", "Crédito travado", "Motivo"];
+		// ponto e vírgula e vírgula decimal: abre direto no Excel em português
+		const celula = (v: unknown) => (typeof v === "number" ? v.toFixed(2).replace(".", ",") : `"${String(v).replaceAll('"', '""')}"`);
+		const texto = [cab, ...visiveis().map((tr) => JSON.parse(tr.dataset.csv!))].map((l) => l.map(celula).join(";")).join("\r\n");
+		const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["﻿" + texto], { type: "text/csv;charset=utf-8" })), download: "carteira-cbs-demonstracao.csv" });
+		a.click();
+		URL.revokeObjectURL(a.href);
+	});
+
+	// busca vinda da barra superior (?nome=…)
+	const q = new URLSearchParams(location.search).get("nome");
+	if (q) (form.elements.namedItem("nome") as HTMLInputElement).value = q;
+	aplicar();
+</script>
+
+<style>
+	fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+	legend { color: var(--sec); font-size: .78rem; padding: 0; margin-bottom: .3rem; }
+	fieldset label { position: relative; cursor: pointer; display: block; }
+	fieldset input { position: absolute; opacity: 0; inset: 0; }
+	fieldset span { display: inline-flex; gap: .45rem; align-items: center; min-height: 40px; padding: 0 .9rem; border: 1px solid var(--borda); border-radius: 10px; background: var(--sup); font-size: .88rem; }
+	fieldset span:not([class]) { color: var(--txt); }
+	fieldset input:checked + span { border-color: currentColor; background: var(--sup2); }
+	fieldset input:focus-visible + span { outline: 3px solid var(--agua); outline-offset: 2px; }
+	fieldset b { font: 500 .75rem var(--mono); color: var(--sec); }
+	#csv { margin-left: auto; }
+	th button { all: unset; cursor: pointer; }
+	th button::after { content: " ↕"; opacity: .4; }
+	th[aria-sort="ascending"] button::after { content: " ↑"; opacity: 1; color: var(--ciano); }
+	th[aria-sort="descending"] button::after { content: " ↓"; opacity: 1; color: var(--ciano); }
+	th button:focus-visible { outline: 3px solid var(--agua); outline-offset: 3px; border-radius: 4px; }
+	#vazio { margin: 0; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+</style>

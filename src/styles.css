@@ -41,6 +41,8 @@ p { margin: 0 0 1em; }
 .topo nav { display: flex; gap: .4rem; align-items: center; }
 .topo nav a { color: var(--sec); text-decoration: none; padding: .5rem .7rem; border-radius: 8px; font-size: .95rem; }
 @media (max-width: 480px) { .marca { font-size: .92rem; } .topo nav { gap: 0; } .topo nav a { padding: .5rem .4rem; font-size: .9rem; } .topo nav a.so-largo { display: none; } }
+.topo nav a.nav-cta { color: var(--bg); background: var(--ciano); font-weight: 600; }
+.topo nav a.nav-cta:hover { background: var(--agua); color: var(--bg); }
 .topo nav a:hover, .topo nav a[aria-current] { color: var(--txt); background: var(--sup2); }
 
 .btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: .7rem 1.3rem; border-radius: 999px; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: transform .15s, background .15s; }

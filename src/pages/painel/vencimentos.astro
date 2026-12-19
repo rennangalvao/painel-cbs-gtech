@@ -1,0 +1,44 @@
+---
+import App from "../../layouts/App.astro";
+import { url } from "../../data/site.mjs";
+import { carteiraDemo, posicaoDemo } from "../../lib/carteira.mjs";
+import { dinheiro } from "../../lib/cbs/situacao.mjs";
+import { vencimentos } from "../../lib/visao.mjs";
+
+const hoje = posicaoDemo();
+const agenda = vencimentos(await carteiraDemo(), hoje);
+const data = (d) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+const grupos = [
+	{ id: "vermelho", titulo: "Vencidos", itens: agenda.filter((v) => v.dias < 0) },
+	{ id: "amarelo", titulo: "Vencem em até 7 dias", itens: agenda.filter((v) => v.dias >= 0 && v.dias <= 7) },
+	{ id: "verde", titulo: "Mais adiante", itens: agenda.filter((v) => v.dias > 7) },
+];
+const prazo = (v) => (v.dias < 0 ? `há ${-v.dias} dias` : v.dias === 0 ? "hoje" : `em ${v.dias} dias`);
+const total = (itens) => itens.reduce((t, v) => t + v.valor, 0);
+---
+
+<App titulo="Vencimentos" secao="vencimentos">
+	<dl class="kpis">
+		{grupos.map((g) => <div class="cartao kpi"><dt class={`ponto ${g.id}`}>{g.titulo}</dt><dd class="num">{dinheiro(total(g.itens))}</dd><small>{g.itens.length} {g.itens.length === 1 ? "lançamento" : "lançamentos"}</small></div>)}
+	</dl>
+	{grupos.filter((g) => g.itens.length).map((g) => (
+		<section class="grupo" data-surge>
+			<h2 class={`ponto ${g.id}`}>{g.titulo}</h2>
+			<div class="rolagem" role="region" aria-label={g.titulo} tabindex="0">
+				<table class="tabela">
+					<thead><tr><th>Vencimento</th><th>Empresa</th><th>Período</th><th>Prazo</th><th class="dir">CBS em aberto</th></tr></thead>
+					<tbody>
+						{g.itens.map((v) => <tr><td class="num">{data(v.data)}</td><td><a href={url(`/painel/${v.cnpj}/`)}>{v.empresa}</a></td><td class="num">{v.pa}</td><td class={g.id}>{prazo(v)}</td><td class="num dir">{dinheiro(v.valor)}</td></tr>)}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	))}
+	<p class="vazio-msg">O vencimento considerado é o dia 20 do mês seguinte ao período de apuração, como nos exemplos da documentação da Receita.</p>
+</App>
+
+<style>
+	.grupo { display: grid; gap: .6rem; }
+	.grupo h2 { font: 600 1rem Inter, system-ui, sans-serif; letter-spacing: 0; margin: 0; color: var(--txt); }
+	.vazio-msg { font-size: .82rem; }
+</style>

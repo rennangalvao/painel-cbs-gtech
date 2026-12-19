@@ -1,0 +1,69 @@
+---
+import App from "../../layouts/App.astro";
+import { DOC_OFICIAL, WHATS, url } from "../../data/site.mjs";
+import { carteiraDemo } from "../../lib/carteira.mjs";
+
+const carteira = await carteiraDemo();
+const APIS = ["debitos", "creditos", "pagamentos", "recolhimentos"];
+const NOME = { debitos: "Débitos", creditos: "Créditos", pagamentos: "Pagamentos", recolhimentos: "Recolhimentos" };
+const feitas = carteira.reduce((t, e) => t + e.consultas.length, 0);
+const registros = carteira.reduce((t, e) => t + e.consultas.reduce((s, c) => s + c.registros, 0), 0);
+const PASSOS = [
+	["POST", "/{api}/{cnpj}", "abre o pedido e devolve um tíquete"],
+	["GET", "/situacao/{tíquete}", "acompanha até CONCLUIDA (a Receita tem até 4 horas)"],
+	["GET", "/download/{tíquete}", "entrega um endereço temporário, válido por 48 horas"],
+	["GET", "endereço assinado", "baixa o arquivo JSON com a apuração"],
+];
+---
+
+<App titulo="Integração" secao="integracao">
+	<dl class="kpis">
+		<div class="cartao kpi"><dt>Empresas conectadas</dt><dd class="num">{carteira.filter((e) => e.dados).length} / {carteira.length}</dd><small>ao simulador</small></div>
+		<div class="cartao kpi"><dt>Consultas nesta posição</dt><dd class="num">{feitas}</dd><small>4 APIs por empresa</small></div>
+		<div class="cartao kpi"><dt>Registros recebidos</dt><dd class="num">{registros}</dd><small>débitos, créditos e pagamentos</small></div>
+		<div class="cartao kpi"><dt>Cota por API</dt><dd class="num">1 / 4</dd><small>usada hoje, por empresa</small></div>
+	</dl>
+
+	<section class="cartao painel-cartao" data-surge>
+		<header><h2>Como o sistema fala com a Receita</h2><a href={DOC_OFICIAL} rel="noopener">Documentação oficial</a></header>
+		<ol class="fluxo-passos">
+			{PASSOS.map(([m, c, t]) => <li><code><b>{m}</b> {c}</code><span>{t}</span></li>)}
+		</ol>
+		<p class="obs">Hoje quem responde é um simulador que copia os endereços, os erros, a cota e o formato da API oficial. Com a credencial da empresa, o mesmo fluxo passa a consultar a Receita.</p>
+	</section>
+
+	<div class="rolagem" role="region" aria-label="Consultas por empresa" tabindex="0" data-surge>
+		<table class="tabela">
+			<thead><tr><th>Empresa</th>{APIS.map((a) => <th>{NOME[a]}</th>)}<th>Fonte</th></tr></thead>
+			<tbody>
+				{carteira.map((e) => (
+					<tr>
+						<td><a href={url(`/painel/${e.cnpj}/`)}>{e.nome}</a><small class="num">CNPJ base {e.cnpj}</small></td>
+						{APIS.map((a) => { const c = e.consultas.find((x) => x.api === a); return <td>{c ? <span class="ok num"><span class="ponto verde">ok</span> · {c.registros}</span> : <span class="ponto vermelho">falhou</span>}</td>; })}
+						<td><span class="amb">simulador</span></td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+	</div>
+
+	<section class="cartao chamada" data-surge>
+		<div><h2>Ligar a sua empresa na API real</h2><p>A empresa gera a credencial na Plataforma CBS, com o CNPJ da matriz. A G-TECH configura o acesso e o painel passa a mostrar os seus números.</p></div>
+		<a class="btn btn-whats" href={WHATS} rel="noopener">Falar com a G-TECH</a>
+	</section>
+</App>
+
+<style>
+	.fluxo-passos { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; counter-reset: p; }
+	.fluxo-passos li { counter-increment: p; display: grid; gap: .2rem 1rem; padding: .7rem .9rem .7rem 2.8rem; position: relative; background: var(--bg); border-radius: 10px; }
+	.fluxo-passos li::before { content: counter(p); position: absolute; left: .9rem; top: .7rem; font: 500 .8rem var(--mono); color: var(--cobre); }
+	.fluxo-passos code { font: 500 .82rem var(--mono); color: var(--txt); overflow-wrap: anywhere; }
+	.fluxo-passos b { color: var(--agua); }
+	.fluxo-passos span { color: var(--sec); font-size: .86rem; }
+	@media (min-width: 800px) { .fluxo-passos li { grid-template-columns: 17rem 1fr; align-items: center; } }
+	.obs { color: var(--sec); font-size: .86rem; margin: 0; }
+	.ok { font-size: .8rem; color: var(--sec); }
+	.chamada { display: flex; flex-wrap: wrap; gap: 1rem 2rem; align-items: center; justify-content: space-between; padding: 1.3rem 1.4rem; background: radial-gradient(80% 160% at 100% 0%, color-mix(in srgb, var(--ciano) 22%, transparent), transparent 70%), var(--sup); }
+	.chamada h2 { font-size: 1.3rem; margin: 0 0 .3rem; }
+	.chamada p { margin: 0; color: var(--sec); max-width: 60ch; font-size: .95rem; }
+</style>

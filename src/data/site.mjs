@@ -8,7 +8,7 @@ export const EMPRESA = {
 
 const FONE = "5563981212444";
 export const waLink = (msg) => `https://wa.me/${FONE}?text=${encodeURIComponent(msg)}`;
-export const WHATS = waLink("Olá, G-TECH! Vi o Painel CBS e quero conectar minha empresa.");
+export const WHATS = waLink("Olá, G-TECH! Vi o Painel CBS e quero uma demonstração para a minha empresa.");
 
 export const DOC_OFICIAL = "https://docs.receitafederal.gov.br/apuracao-cbs/";
 

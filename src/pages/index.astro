@@ -23,6 +23,26 @@ const FATOS = [
 const soma = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0), 0);
 const T = { aPagar: soma("aPagar"), pago: soma("pago"), disponivel: soma("creditoDisponivel"), travado: soma("creditoTravado") };
 const FLUXO = ["POST /debitos/10000004 → 201 tíquete", "GET /situacao → EM_PROCESSAMENTO", "GET /situacao → CONCLUIDA", "GET /download → arquivo JSON"];
+const MODULOS = [
+	{ titulo: "Visão geral", href: "/painel/", texto: "Quanto há de CBS a pagar, quanto venceu e quanto de crédito está parado, na primeira tela." },
+	{ titulo: "Empresas", href: "/painel/empresas/", texto: "Todos os CNPJs numa tabela que filtra, ordena e exporta para planilha." },
+	{ titulo: "Alertas", href: "/painel/alertas/", texto: "Cada problema vem com o valor em jogo e o que fazer para resolver." },
+	{ titulo: "Vencimentos", href: "/painel/vencimentos/", texto: "A agenda da CBS: o que venceu, o que vence nesta semana e o que vem depois." },
+	{ titulo: "Integração", href: "/painel/integracao/", texto: "O que foi consultado na Receita, quando e quantos registros vieram." },
+];
+const PUBLICOS = [
+	{ quem: "Direção", ganho: "Sabe quanto de imposto está em aberto e quanto de crédito a empresa tem, sem pedir relatório." },
+	{ quem: "Financeiro", ganho: "Programa o caixa pela agenda de vencimentos e deixa de pagar multa por esquecimento." },
+	{ quem: "Fiscal e contabilidade", ganho: "Confere nota por nota o que a Receita apurou e cobra o fornecedor que travou o crédito." },
+];
+const DUVIDAS = [
+	{ p: "Os números do painel são reais?", r: "Não. O painel publicado usa empresas fictícias e um simulador que reproduz a API da Receita. Com a credencial da sua empresa, as mesmas telas mostram os seus dados." },
+	{ p: "O que a minha empresa precisa ter?", r: "Uma credencial de acesso gerada na Plataforma CBS da Receita Federal, com o CNPJ da matriz. A G-TECH acompanha esse passo." },
+	{ p: "Preciso trocar o meu sistema de gestão?", r: "Não. O painel lê a apuração direto da Receita e funciona ao lado do sistema que a empresa já usa." },
+	{ p: "Com que frequência os dados atualizam?", r: "A Receita permite 4 consultas por dia em cada API, por credencial, e responde cada pedido em até 4 horas." },
+	{ p: "E o IBS?", r: "A API publicada pela Receita cobre a CBS. O IBS entra no painel quando existir uma API equivalente." },
+	{ p: "Quanto custa?", r: "Depende de quantos CNPJs e de quais telas a empresa precisa. Peça uma proposta pelo WhatsApp." },
+];
 const PASSOS = [
 	{ titulo: "A empresa gera a credencial", texto: "Na Plataforma CBS da Receita, com o CNPJ da matriz. Leva alguns minutos e a G-TECH acompanha." },
 	{ titulo: "A G-TECH conecta", texto: "O sistema passa a consultar a Receita sozinho, dentro do limite diário, e guarda o histórico." },
@@ -36,17 +56,18 @@ const PASSOS = [
 		<div class="wrap heroi-grade">
 			<div>
 				<span class="olho" data-surge>Reforma tributária · CBS</span>
-				<h1 data-surge style="--i:1">Toda a CBS da sua empresa <span class="destaque">numa tela só.</span></h1>
+				<h1 data-surge style="--i:1">O sistema que acompanha a CBS <span class="destaque">da sua empresa.</span></h1>
 				<p class="sub" data-surge style="--i:2">
-					A Receita Federal abriu uma API com os débitos, os créditos e os pagamentos da CBS de cada CNPJ. A G-TECH liga o seu
-					sistema nela e mostra, em verde, amarelo ou vermelho, onde é preciso agir.
+					A Receita Federal passou a entregar por API os débitos, os créditos e os pagamentos da CBS de cada CNPJ. O Painel CBS
+					da G-TECH lê tudo isso e mostra o que venceu, o que vence e onde há crédito parado.
 				</p>
 				<div class="acoes" data-surge style="--i:3">
-					<a class="btn btn-whats" href={WHATS} rel="noopener">Falar no WhatsApp</a>
-					<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando <span aria-hidden="true">→</span></a>
+					<a class="btn btn-whats" href={WHATS} rel="noopener">Pedir demonstração</a>
+					<a class="btn btn-linha" href={url("/painel/")}>Abrir o sistema <span aria-hidden="true">→</span></a>
 				</div>
 			</div>
 			<a class="previa cartao" href={url("/painel/")} aria-label="Abrir o painel de demonstração" data-surge style="--i:2">
+				<span class="janela" aria-hidden="true"><i></i><i></i><i></i><span class="num">painel-cbs · visão geral</span></span>
 				<span class="previa-topo"><span><i class="pulso"></i>Carteira</span><span class="num">demonstração</span></span>
 				<ul>
 					{amostra.map((e, i) => (
@@ -91,6 +112,26 @@ const PASSOS = [
 		</div>
 	</section>
 
+	<section class="sec" id="sistema">
+		<div class="wrap">
+			<span class="olho" data-surge>O sistema</span>
+			<h2 data-surge>Cinco telas. Todas abertas para você testar.</h2>
+			<div class="modulos">
+				{MODULOS.map((m, i) => (
+					<a class="cartao modulo" href={url(m.href)} data-surge style={`--i:${i}`}>
+						<span class="num">{String(i + 1).padStart(2, "0")}</span>
+						<h3>{m.titulo}</h3>
+						<p>{m.texto}</p>
+						<span class="abrir">Abrir a tela <span aria-hidden="true">→</span></span>
+					</a>
+				))}
+			</div>
+			<dl class="publicos">
+				{PUBLICOS.map((x, i) => <div data-surge style={`--i:${i}`}><dt>{x.quem}</dt><dd>{x.ganho}</dd></div>)}
+			</dl>
+		</div>
+	</section>
+
 	<section class="sec">
 		<div class="wrap">
 			<span class="olho" data-surge>Para quem serve</span>
@@ -116,13 +157,25 @@ const PASSOS = [
 	</section>
 
 	<section class="sec">
+		<div class="wrap duvidas-grade">
+			<div>
+				<span class="olho" data-surge>Dúvidas</span>
+				<h2 data-surge>O que perguntam antes de contratar.</h2>
+			</div>
+			<div class="duvidas">
+				{DUVIDAS.map((d, i) => <details data-surge style={`--i:${Math.min(i, 4)}`} name="duvida"><summary>{d.p}</summary><p>{d.r}</p></details>)}
+			</div>
+		</div>
+	</section>
+
+	<section class="sec">
 		<div class="wrap">
 			<div class="fecho cartao" data-surge>
 				<h2>Quer ver a CBS da sua empresa assim?</h2>
-				<p class="sub">Chame a G-TECH. A gente explica o que a sua empresa precisa gerar na Receita e monta o painel com você.</p>
+				<p class="sub">Chame a G-TECH. Em uma conversa mostramos o sistema, explicamos o que a sua empresa precisa gerar na Receita e enviamos a proposta.</p>
 				<div class="acoes">
-					<a class="btn btn-whats" href={WHATS} rel="noopener">Falar no WhatsApp</a>
-					<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando <span aria-hidden="true">→</span></a>
+					<a class="btn btn-whats" href={WHATS} rel="noopener">Pedir demonstração</a>
+					<a class="btn btn-linha" href={url("/painel/")}>Abrir o sistema <span aria-hidden="true">→</span></a>
 				</div>
 			</div>
 		</div>
@@ -142,6 +195,31 @@ const PASSOS = [
 
 	.previa { display: block; color: var(--txt); text-decoration: none; padding: 1rem; backdrop-filter: blur(14px); background: color-mix(in srgb, var(--sup) 78%, transparent); box-shadow: inset 0 1px 0 #ffffff1a, 0 40px 90px -40px color-mix(in srgb, var(--ciano) 70%, transparent); }
 	@media (min-width: 900px) and (prefers-reduced-motion: no-preference) { .previa { transform: perspective(1200px) rotateY(-7deg) rotateX(3deg); transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .6s; } .previa.visto:hover { transform: perspective(1200px) translateY(-4px); } }
+	.janela { display: flex; align-items: center; gap: .35rem; padding: 0 .3rem .8rem; color: var(--sec); font-size: .7rem; }
+	.janela i { width: 9px; height: 9px; border-radius: 50%; background: var(--borda); }
+	.janela span { margin-left: .6rem; }
+	.modulos { display: grid; gap: 1rem; margin-top: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+	.modulo { display: grid; gap: .5rem; align-content: start; text-decoration: none; color: var(--txt); transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .6s; }
+	.modulo.visto:hover { transform: translateY(-5px); }
+	.modulo .num { color: var(--cobre); font-size: .8rem; }
+	.modulo h3 { margin: .6rem 0 0; }
+	.abrir { color: var(--ciano); font-size: .88rem; font-weight: 600; margin-top: .6rem; }
+	.abrir span { display: inline-block; transition: transform .2s; }
+	.modulo:hover .abrir span { transform: translateX(4px); }
+	.publicos { display: grid; gap: 1.5rem; margin: 3rem 0 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+	.publicos div { border-top: 1px solid var(--ciano); padding-top: 1rem; }
+	.publicos dt { font-weight: 600; margin-bottom: .3rem; }
+	.publicos dd { margin: 0; color: var(--sec); }
+	.duvidas-grade { display: grid; gap: 2rem; }
+	@media (min-width: 900px) { .duvidas-grade { grid-template-columns: 1fr 1.4fr; } }
+	.duvidas { display: grid; gap: .6rem; }
+	details { border: 1px solid var(--borda); border-radius: 12px; background: var(--sup); transition: border-color .2s, opacity .6s, transform .6s; }
+	details[open] { border-color: var(--ciano); }
+	summary { cursor: pointer; padding: 1rem 1.2rem; font-weight: 600; list-style: none; display: flex; justify-content: space-between; gap: 1rem; }
+	summary::-webkit-details-marker { display: none; }
+	summary::after { content: "+"; color: var(--ciano); font: 500 1.2rem var(--mono); transition: transform .2s; }
+	details[open] summary::after { transform: rotate(45deg); }
+	details p { margin: 0; padding: 0 1.2rem 1.1rem; color: var(--sec); }
 	.previa-topo { display: flex; justify-content: space-between; color: var(--sec); font-size: .85rem; padding: 0 .3rem .7rem; border-bottom: 1px solid var(--borda); }
 	.pulso { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: .5rem; animation: pulso 2s infinite; }
 	@keyframes pulso { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }

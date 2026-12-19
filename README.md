@@ -5,7 +5,7 @@ Federal ([documentação oficial](https://docs.receitafederal.gov.br/apuracao-cb
 dependência além do Astro.
 
 - `/` — landing: o que a Receita entrega, para quais ramos serve, contato pelo WhatsApp.
-- `/painel/` — carteira de empresas **fictícias** com semáforo (em dia, atenção, urgente), totais e filtros.
+- `/painel/` — o sistema, com empresas **fictícias**: visão geral, empresas (tabela com filtro, ordenação e CSV), alertas, vencimentos e integração.
 - `/painel/<cnpj>/` — detalhe: débitos, créditos, pagamentos e recolhimentos por período e documento.
 
 ## Como os números são gerados
