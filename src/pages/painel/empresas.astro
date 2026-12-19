@@ -94,7 +94,7 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 	document.getElementById("csv")!.addEventListener("click", () => {
 		const cab = ["Empresa", "CNPJ base", "Ramo", "Cidade", "Situação", "CBS a pagar", "Vencida", "Crédito disponível", "Crédito travado", "Motivo"];
 		// ponto e vírgula e vírgula decimal: abre direto no Excel em português
-		const celula = (v: unknown) => (typeof v === "number" ? v.toFixed(2).replace(".", ",") : `"${String(v).replaceAll('"', '""')}"`);
+		const celula = (v: unknown) => (typeof v === "number" ? v.toFixed(2).replace(".", ",") : `"${String(v).replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`);
 		const texto = [cab, ...visiveis().map((tr) => JSON.parse(tr.dataset.csv!))].map((l) => l.map(celula).join(";")).join("\r\n");
 		const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob(["﻿" + texto], { type: "text/csv;charset=utf-8" })), download: "carteira-cbs-demonstracao.csv" });
 		a.click();
