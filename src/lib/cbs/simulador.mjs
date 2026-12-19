@@ -23,7 +23,7 @@ function sorteio(semente) {
 	};
 }
 
-// Gera os quatro arquivos de retorno de uma empresa. `perfil`: emDia | travado | aVencer | vencido | parado.
+// Gera os quatro arquivos de retorno de uma empresa (12 períodos). `perfil`: emDia | travado | aVencer | vencido | parado.
 // Vencimento da CBS: dia 20 do mês seguinte ao período, como nos exemplos oficiais.
 export function gerarDados(empresa, hoje) {
 	const r = sorteio(Number(empresa.cnpj));
@@ -36,14 +36,17 @@ export function gerarDados(empresa, hoje) {
 	const cnpjTerceiro = () => `${digitos(8)}0001${digitos(2)}`;
 	const proprio = `${empresa.cnpj}0001${pad(Number(empresa.cnpj) % 97)}`;
 	const { perfil } = empresa;
-	const meses = perfil === "parado" ? [] : [mes(-2), mes(-1), mes(0)];
+	// doze períodos; atraso e crédito travado só aparecem nos três últimos, os anteriores estão quitados
+	const meses = perfil === "parado" ? [] : Array.from({ length: 12 }, (_, i) => mes(i - 11));
+	// poucos fornecedores que se repetem, para dar para ver quem trava crédito
+	const fornecedores = Array.from({ length: Math.min(empresa.compras, 4) }, cnpjTerceiro);
 	const limiteDia = (m) => (m.getUTCMonth() === hoje.getUTCMonth() ? hoje.getUTCDate() : 28);
 
 	const debitos = [], creditos = [], pagamentos = [], recolhimentos = [];
 	for (const m of meses) {
 		const anterior = m < mes(0);
 		// "vencido" deixa saldo aberto desde dois meses atrás; "aVencer", no mês passado; os demais pagam em dia
-		const emAberto = perfil === "vencido" || (perfil === "aVencer" && m >= mes(-1));
+		const emAberto = (perfil === "vencido" && m >= mes(-2)) || (perfil === "aVencer" && m >= mes(-1));
 		const pago = !anterior ? 0 : emAberto ? 0.4 : 1;
 		const ds = [], cs = [];
 		for (let i = 0; i < empresa.notas; i++) {
@@ -68,10 +71,10 @@ export function gerarDados(empresa, hoje) {
 		for (let i = 0; i < empresa.compras; i++) {
 			const apurado = Math.round(empresa.cbsPorNota * 0.5 * (0.6 + r() * 0.8) * 100);
 			// crédito só é apropriado quando a CBS da compra é paga; "travado" tem fornecedor que ainda não pagou
-			const aApropriar = perfil === "travado" && i % 2 === 0 ? apurado : 0;
+			const aApropriar = perfil === "travado" && i % 2 === 0 && m >= mes(-2) ? apurado : 0;
 			const apropriado = apurado - aApropriar;
 			const utilizado = anterior ? apropriado : Math.round(apropriado * 0.3);
-			const fornecedor = cnpjTerceiro();
+			const fornecedor = fornecedores[i % fornecedores.length];
 			const quando = dia(m, 1 + Math.floor(r() * limiteDia(m)));
 			cs.push({
 				origem: 0, documento: 55, chave: chave(fornecedor), emissao: quando, registro: quando, atualizacao: quando,

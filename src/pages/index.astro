@@ -173,14 +173,38 @@ const PASSOS = [
 			<div class="fecho cartao" data-surge>
 				<h2>Quer ver a CBS da sua empresa assim?</h2>
 				<p class="sub">Chame a G-TECH. Em uma conversa mostramos o sistema, explicamos o que a sua empresa precisa gerar na Receita e enviamos a proposta.</p>
+				<form class="contato" id="contato" data-so-js>
+					<label>Seu nome<input name="nome" required maxlength="60" autocomplete="name" /></label>
+					<label>Empresa<input name="empresa" required maxlength="80" autocomplete="organization" /></label>
+					<label>Ramo
+						<select name="ramo" required>
+							<option value="">Escolha</option>
+							{RAMOS.map((r) => <option>{r.titulo}</option>)}
+							<option>Outro</option>
+						</select>
+					</label>
+					<button class="btn btn-whats" type="submit">Enviar pelo WhatsApp<span class="sr"> (abre em nova aba)</span></button>
+					<p class="contato-nota">O site não guarda nada: os dados vão só na mensagem que abre no seu WhatsApp.</p>
+				</form>
 				<div class="acoes">
-					<a class="btn btn-whats" href={WHATS} target="_blank" rel="noopener">Pedir demonstração<span class="sr"> (abre em nova aba)</span></a>
+					<a class="btn btn-whats" href={WHATS} target="_blank" rel="noopener" data-sem-js>Pedir demonstração<span class="sr"> (abre em nova aba)</span></a>
 					<a class="btn btn-linha" href={url("/painel/")}>Abrir o sistema <span aria-hidden="true">→</span></a>
 				</div>
 			</div>
 		</div>
 	</section>
 </Layout>
+
+<script>
+	// Monta a mensagem com o que a pessoa preencheu e abre o WhatsApp em outra aba; nada é enviado ao site.
+	import { waLink } from "../data/site.mjs";
+	const form = document.getElementById("contato") as HTMLFormElement;
+	form.addEventListener("submit", (ev) => {
+		ev.preventDefault();
+		const campo = (nome: string) => String(new FormData(form).get(nome) ?? "").replace(/\s+/g, " ").trim();
+		open(waLink(`Olá, G-TECH SYSTEMS! Sou ${campo("nome")}, da empresa ${campo("empresa")} (ramo: ${campo("ramo")}). Vi o Painel CBS e quero uma demonstração.`), "_blank", "noopener");
+	});
+</script>
 
 <style>
 	.heroi { position: relative; overflow: hidden; padding: clamp(3rem, 9vw, 6.5rem) 0 0; }
@@ -269,4 +293,10 @@ const PASSOS = [
 	.fecho { text-align: center; padding: clamp(2.5rem, 7vw, 5rem) 1.5rem; overflow: hidden; background: radial-gradient(60% 120% at 50% 120%, color-mix(in srgb, var(--ciano) 30%, transparent), transparent 70%), var(--sup); }
 	.fecho .sub { margin-inline: auto; }
 	.fecho .acoes { justify-content: center; }
+	.contato { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); align-items: end; margin: 1.5rem 0 0; text-align: left; }
+	.contato label { display: grid; gap: .3rem; color: var(--sec); font-size: .85rem; }
+	.contato input, .contato select { min-height: 48px; padding: 0 .9rem; border-radius: 10px; border: 1px solid var(--borda); background: var(--bg); color: var(--txt); font: inherit; width: 100%; }
+	.contato .btn { justify-content: center; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+	.contato-nota { grid-column: 1 / -1; margin: 0; color: var(--sec); font-size: .8rem; }
+	:global(html.js) [data-sem-js] { display: none; }
 </style>

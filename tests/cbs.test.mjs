@@ -87,7 +87,29 @@ test("visões do sistema: alertas ordenados, agenda de vencimentos e períodos b
 	const total = (lista, f) => Math.round(lista.reduce((t, x) => t + f(x), 0) * 100);
 	assert.equal(total(agenda, (v) => v.valor), total(carteira, (e) => e.totais?.aPagar ?? 0));
 	const periodos = porPeriodo(carteira);
-	assert.deepEqual(periodos.map((p) => p.pa), ["10/2026", "11/2026", "12/2026"]);
+	assert.equal(periodos.length, 12);
+	assert.deepEqual(periodos.map((p) => p.pa).slice(-3), ["10/2026", "11/2026", "12/2026"]);
+	assert.equal(periodos[0].pa, "01/2026");
+	// períodos antigos estão quitados: só os três últimos podem ter saldo
+	assert.ok(periodos.slice(0, -3).every((p) => p.aberto === 0 && Math.abs(p.pago - p.debito) < 0.005));
+	assert.ok(periodos.every((p) => p.credito > 0));
 	assert.equal(total(periodos, (p) => p.aberto), total(carteira, (e) => e.totais?.aPagar ?? 0));
 	assert.equal(carteira[0].consultas.length, 4);
+});
+
+test("quitação e fornecedores que travam crédito batem com os totais da empresa", async () => {
+	const { quitacao, fornecedoresTravando, cnpjCompleto, normalizar } = await import("../src/lib/visao.mjs");
+	const carteira = await montarCarteira({ hoje });
+	for (const e of carteira) {
+		const q = quitacao(e.dados);
+		assert.ok(Math.abs(q.empresa + q.cliente + q.aberto - q.apurado) < 0.01, e.nome);
+		assert.ok(Math.abs(q.aberto - e.totais.aPagar) < 0.005, e.nome);
+		const fs = fornecedoresTravando(e.dados.creditos);
+		assert.ok(Math.abs(fs.reduce((t, f) => t + f.valor, 0) - e.totais.creditoTravado) < 0.01, e.nome);
+		assert.equal(fs.length > 0, e.perfil === "travado", e.nome);
+		assert.ok(fs.every((f, i) => /^\d{14}$/.test(f.cnpj) && (i === 0 || fs[i - 1].valor >= f.valor)));
+		if (fs.length) assert.ok(fs.some((f) => f.notas > 1), "fornecedor se repete entre as notas");
+	}
+	assert.equal(cnpjCompleto("12345678000190"), "12.345.678/0001-90");
+	assert.equal(normalizar("  Código VIVO "), "codigo vivo");
 });

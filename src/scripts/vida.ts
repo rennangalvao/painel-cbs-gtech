@@ -31,6 +31,7 @@ export function iniciar() {
 		{ threshold: 0.15 },
 	);
 	document.querySelectorAll<HTMLElement>("[data-surge], [data-contar]").forEach((el) => ver.observe(el));
+	document.querySelectorAll("[data-imprimir]").forEach((bt) => bt.addEventListener("click", () => print()));
 
 	if (!matchMedia("(hover: hover)").matches) return;
 	document.addEventListener("pointermove", (ev) => {

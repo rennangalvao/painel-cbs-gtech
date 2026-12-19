@@ -12,7 +12,8 @@ const conta = (cor) => carteira.filter((e) => e.cor === cor).length;
 const alertas = alertasDaCarteira(carteira);
 const agenda = vencimentos(carteira, hoje);
 const periodos = porPeriodo(carteira);
-const teto = Math.max(1, ...periodos.map((p) => p.pago + p.aberto));
+const teto = Math.max(1, ...periodos.flatMap((p) => [p.debito, p.credito, p.pago]));
+const SERIES = [["debito", "ciano", "Débito apurado"], ["credito", "cobre", "Crédito das compras"], ["pago", "verde", "Pago"]];
 const consultas = carteira.flatMap((e) => e.consultas.map((c) => ({ ...c, empresa: e.nome }))).slice(0, 7);
 const data = (d) => d.toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" });
 const KPIS = [
@@ -39,19 +40,35 @@ const rosca = fatias.map((f) => { const de = acum; acum += (f.n / carteira.lengt
 	</dl>
 
 	<div class="dupla">
-		<section class="cartao painel-cartao" data-surge>
-			<header><h2>CBS por período</h2><span class="legenda"><span class="ponto verde">pago</span><span class="ponto ciano">em aberto</span></span></header>
-			<div class="colunas" role="img" aria-label={periodos.map((p) => `${p.pa}: ${dinheiro(p.pago)} pagos e ${dinheiro(p.aberto)} em aberto`).join("; ")}>
-				{periodos.map((p) => (
-					<div class="coluna">
-						<span class="num topo">{dinheiro(p.pago + p.aberto)}</span>
-						<div class="pilha" style={`height:${((p.pago + p.aberto) / teto) * 100}%`}>
-							<i class="ciano" style={`flex-grow:${p.aberto}`}></i><i class="verde" style={`flex-grow:${p.pago}`}></i>
+		<section class="cartao painel-cartao periodo" data-surge>
+			<header>
+				<h2>CBS por período</h2>
+				<fieldset class="meses">
+					<legend class="sr">Quantos meses mostrar</legend>
+					{[3, 6, 12].map((n) => <label><input type="radio" name="meses" value={n} checked={n === 3} /><span>{n} meses</span></label>)}
+				</fieldset>
+			</header>
+			<p class="legenda">{SERIES.map(([, cor, rotulo]) => <span class={`ponto ${cor}`}>{rotulo}</span>)}</p>
+			{/* o gráfico é enfeite para leitor de tela: os mesmos números estão na tabela logo abaixo */}
+			<div class="trilho" aria-hidden="true">
+				<div class="colunas">
+					{periodos.map((p) => (
+						<div class="coluna" title={SERIES.map(([campo, , rotulo]) => `${rotulo}: ${dinheiro(p[campo])}`).join(" · ")}>
+							<div class="trio">{SERIES.map(([campo, cor]) => <i class={cor} style={`height:${(p[campo] / teto) * 100}%`}></i>)}</div>
+							<span class="num">{p.pa.slice(0, 3) + p.pa.slice(5)}</span>
 						</div>
-						<span class="num">{p.pa}</span>
-					</div>
-				))}
+					))}
+				</div>
 			</div>
+			<div class="rolagem" role="region" aria-label="Débito, crédito e pagamento por período" tabindex="0">
+				<table class="tabela">
+					<thead><tr><th>Período</th><th class="dir">Débito</th><th class="dir">Crédito</th><th class="dir">Pago</th><th class="dir">Em aberto</th></tr></thead>
+					<tbody>
+						{periodos.map((p) => <tr><td class="num">{p.pa}</td><td class="num dir">{dinheiro(p.debito)}</td><td class="num dir">{dinheiro(p.credito)}</td><td class="num dir">{dinheiro(p.pago)}</td><td class="num dir">{dinheiro(p.aberto)}</td></tr>)}
+					</tbody>
+				</table>
+			</div>
+			<p class="vazio-msg nota">Nota por nota, com débitos, créditos e pagamentos, na tela de cada empresa: <a href={url("/painel/empresas/")}>abrir empresas</a>.</p>
 		</section>
 
 		<section class="cartao painel-cartao" data-surge style="--i:1">
@@ -102,13 +119,26 @@ const rosca = fatias.map((f) => { const de = acum; acum += (f.n / carteira.lengt
 <style>
 	.dupla { display: grid; gap: 1.1rem; }
 	@media (min-width: 1000px) { .dupla { grid-template-columns: 1.5fr 1fr; } }
-	.legenda { display: flex; gap: 1rem; font-size: .78rem; color: var(--sec); }
+	.legenda { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0; font-size: .78rem; color: var(--sec); }
 	.legenda span { color: var(--sec); }
-	.colunas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1rem; height: 230px; align-items: end; }
-	.coluna { display: grid; grid-template-rows: auto 1fr auto; gap: .4rem; height: 100%; justify-items: center; font-size: .74rem; color: var(--sec); align-items: end; }
-	.pilha { display: flex; flex-direction: column; gap: 2px; width: min(100%, 84px); align-self: end; border-radius: 8px 8px 3px 3px; overflow: hidden; min-height: 6px; }
-	.pilha i { display: block; background: var(--cor); min-height: 0; }
-	.topo { color: var(--txt); }
+	.cobre { --cor: var(--cobre); }
+	.trilho { overflow-x: auto; }
+	.colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(34px, 1fr); gap: .5rem; height: 210px; }
+	.coluna { display: grid; grid-template-rows: 1fr auto; gap: .4rem; justify-items: center; font-size: .72rem; color: var(--sec); min-height: 0; }
+	.trio { display: flex; align-items: end; gap: 3px; width: min(100%, 84px); height: 100%; }
+	.trio i { flex: 1; background: var(--cor); border-radius: 4px 4px 1px 1px; min-height: 2px; }
+	.meses { border: 0; padding: 0; margin: 0; display: flex; gap: .3rem; }
+	.meses label { position: relative; cursor: pointer; }
+	.meses input { position: absolute; opacity: 0; inset: 0; }
+	.meses span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 .7rem; border: 1px solid var(--borda); border-radius: 9px; font-size: .8rem; color: var(--sec); }
+	.meses input:checked + span { border-color: var(--ciano); color: var(--txt); background: var(--sup2); }
+	.meses input:focus-visible + span { outline: 3px solid var(--agua); outline-offset: 2px; }
+	/* a escolha de meses é só CSS: esconde as colunas e as linhas mais antigas */
+	.periodo:has([value="3"]:checked) :is(.coluna, tbody tr):nth-last-child(n + 4),
+	.periodo:has([value="6"]:checked) :is(.coluna, tbody tr):nth-last-child(n + 7) { display: none; }
+	.nota { font-size: .82rem; }
+	.periodo .tabela { font-size: .8rem; }
+	.periodo .tabela :is(th, td) { padding: .5rem .6rem; }
 	.rosca-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 1.4rem; }
 	.rosca { width: 150px; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: none; }
 	.rosca span { display: grid; place-items: center; align-content: center; width: 68%; aspect-ratio: 1; border-radius: 50%; background: var(--sup); font-size: .72rem; color: var(--sec); }
@@ -130,7 +160,6 @@ const rosca = fatias.map((f) => { const de = acum; acum += (f.n / carteira.lengt
 		.log { font-size: .68rem; }
 		.log li { grid-template-columns: 5.2rem 6.6rem 1fr; gap: .5rem; }
 		.log li span:last-child { display: none; }
-		.coluna { font-size: .6rem; }
 		.colunas { gap: .5rem; }
 		.painel-cartao > header { flex-wrap: wrap; }
 	}

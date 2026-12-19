@@ -15,5 +15,7 @@ set -a; . "$SEGREDOS"; set +a
 [ "${1:-}" = "--checar" ] && { npx -y wrangler pages project list 2>&1 | grep -E "$PROJETO|ERROR|error" ; exit; }
 npm test
 npm run build
+# script embutido seria bloqueado pelo CSP e a tela pararia de funcionar sem aviso
+! grep -rlE "<script type=\"module\">" dist || { echo "✗ há script embutido no HTML; o CSP vai bloquear"; exit 1; }
 # O projeto já existe no Cloudflare (criado em 19/12/2026 com `pages project create --force`).
 npx -y wrangler pages deploy dist --project-name "$PROJETO" --branch main --commit-dirty=true

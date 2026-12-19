@@ -3,7 +3,7 @@ import App from "../../layouts/App.astro";
 import { url } from "../../data/site.mjs";
 import { carteiraDemo, posicaoDemo } from "../../lib/carteira.mjs";
 import { dinheiro } from "../../lib/cbs/situacao.mjs";
-import { vencimentos } from "../../lib/visao.mjs";
+import { vencimentos, cnpjBase, normalizar } from "../../lib/visao.mjs";
 
 const hoje = posicaoDemo();
 const agenda = vencimentos(await carteiraDemo(), hoje);
@@ -21,14 +21,21 @@ const total = (itens) => itens.reduce((t, v) => t + v.valor, 0);
 	<dl class="kpis">
 		{grupos.map((g) => <div class="cartao kpi"><dt class={`ponto ${g.id}`}>{g.titulo}</dt><dd class="num">{dinheiro(total(g.itens))}</dd><small>{g.itens.length} {g.itens.length === 1 ? "lançamento" : "lançamentos"}</small></div>)}
 	</dl>
+	<form class="ferramentas" id="busca-venc" role="search" data-so-js>
+		<label>Buscar por empresa, CNPJ ou vencimento
+			<input class="campo" type="search" name="q" placeholder="Ex.: Rota Norte, 10.000.004 ou 20/12/2026" autocomplete="off" maxlength="60" />
+		</label>
+		<button class="bt" type="reset">Limpar</button>
+	</form>
+	<p class="cartao vazio-msg" id="sem-venc" role="status" hidden>Nenhum vencimento com essa busca.</p>
 	{grupos.filter((g) => g.itens.length).map((g) => (
 		<section class="grupo" data-surge>
 			<h2 class={`ponto ${g.id}`}>{g.titulo}</h2>
 			<div class="rolagem" role="region" aria-label={g.titulo} tabindex="0">
 				<table class="tabela">
-					<thead><tr><th>Vencimento</th><th>Empresa</th><th>Período</th><th>Prazo</th><th class="dir">CBS em aberto</th></tr></thead>
+					<thead><tr><th>Vencimento</th><th>Empresa</th><th>CNPJ base</th><th>Período</th><th>Prazo</th><th class="dir">CBS em aberto</th></tr></thead>
 					<tbody>
-						{g.itens.map((v) => <tr><td class="num">{data(v.data)}</td><td><a href={url(`/painel/${v.cnpj}/`)}>{v.empresa}</a></td><td class="num">{v.pa}</td><td class={g.id}>{prazo(v)}</td><td class="num dir">{dinheiro(v.valor)}</td></tr>)}
+						{g.itens.map((v) => <tr data-busca={normalizar(`${v.empresa} ${v.cnpj} ${cnpjBase(v.cnpj)} ${data(v.data)} ${v.pa}`)}><td class="num">{data(v.data)}</td><td><a href={url(`/painel/${v.cnpj}/`)}>{v.empresa}</a></td><td class="num">{cnpjBase(v.cnpj)}</td><td class="num">{v.pa}</td><td class={g.id}>{prazo(v)}</td><td class="num dir">{dinheiro(v.valor)}</td></tr>)}
 					</tbody>
 				</table>
 			</div>
@@ -37,8 +44,29 @@ const total = (itens) => itens.reduce((t, v) => t + v.valor, 0);
 	<p class="vazio-msg">O vencimento considerado é o dia 20 do mês seguinte ao período de apuração, como nos exemplos da documentação da Receita.</p>
 </App>
 
+<script>
+	// Sem JavaScript a agenda inteira continua visível; o script só filtra as linhas.
+	import { normalizar } from "../../lib/visao.mjs";
+	const form = document.getElementById("busca-venc") as HTMLFormElement;
+	function aplicar() {
+		const q = normalizar(String(new FormData(form).get("q") ?? ""));
+		let achou = 0;
+		for (const grupo of document.querySelectorAll<HTMLElement>(".grupo")) {
+			let n = 0;
+			for (const tr of grupo.querySelectorAll<HTMLElement>("tbody tr")) n += Number(!(tr.hidden = !tr.dataset.busca!.includes(q)));
+			grupo.hidden = n === 0;
+			achou += n;
+		}
+		document.getElementById("sem-venc")!.hidden = achou > 0;
+	}
+	form.addEventListener("input", aplicar);
+	form.addEventListener("submit", (ev) => ev.preventDefault());
+	form.addEventListener("reset", () => setTimeout(aplicar));
+</script>
+
 <style>
 	.grupo { display: grid; gap: .6rem; }
 	.grupo h2 { font: 600 1rem Inter, system-ui, sans-serif; letter-spacing: 0; margin: 0; color: var(--txt); }
 	.vazio-msg { font-size: .82rem; }
+	#busca-venc label { flex: 1 1 280px; max-width: 460px; }
 </style>

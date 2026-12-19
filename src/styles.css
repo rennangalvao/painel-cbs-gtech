@@ -97,3 +97,22 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 9; pointer-events
 .rodape-base { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem 2rem; margin-top: 2.5rem; padding-top: 1.2rem; border-top: 1px solid var(--borda); font-size: .8rem; }
 @media (max-width: 480px) { .rodape-grade > div { grid-column: auto; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html:not(.js) [data-imprimir], html:not(.js) [data-so-js] { display: none; }
+
+/* Impressão e PDF: papel branco, sem navegação; sai o que está aberto na tela. */
+@media print {
+	:root { --bg: #fff; --sup: #fff; --sup2: #eef1f5; --borda: #c5cdd8; --txt: #111; --sec: #444; --ciano: #0b6fa4; --cobre: #9a5a2c; --verde: #0a7a4b; --amarelo: #8a6100; --vermelho: #c62828; color-scheme: light; }
+	* { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+	body { background: #fff; font-size: 10.5pt; }
+	body::after, .cartao::before, .pular, .topo, .rodape nav, .lado, .busca, .avatar, .acoes, .volta, .indice, form { display: none !important; }
+	.app { display: block !important; }
+	.barra-topo { position: static !important; padding-inline: 0 !important; }
+	.area, .conteudo { padding: 0 !important; max-width: none; }
+	.cartao { box-shadow: none !important; }
+	[data-surge] { opacity: 1 !important; transform: none !important; transition: none !important; }
+	.rolagem { overflow: visible; }
+	table { min-width: 0 !important; }
+	.cartao, tr, summary { break-inside: avoid; }
+	h2 { break-after: avoid; }
+	a { color: inherit; text-decoration: none; }
+}

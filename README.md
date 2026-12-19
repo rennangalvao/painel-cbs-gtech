@@ -6,7 +6,15 @@ dependência além do Astro.
 
 - `/` — landing: o que a Receita entrega, para quais ramos serve, contato pelo WhatsApp.
 - `/painel/` — o sistema, com empresas **fictícias**: visão geral, empresas (tabela com filtro, ordenação e CSV), alertas, vencimentos e integração.
-- `/painel/<cnpj>/` — detalhe: débitos, créditos, pagamentos e recolhimentos por período e documento.
+- `/painel/<cnpj>/` — detalhe: como a CBS foi quitada, débitos, créditos, fornecedores que travam crédito, pagamentos e recolhimentos; botão de imprimir ou salvar em PDF.
+
+O simulador gera 12 períodos por empresa; atraso e crédito travado só existem nos três últimos.
+
+## Segurança
+
+`public/_headers` define o CSP e os demais cabeçalhos no Cloudflare Pages. Nenhum script pode sair embutido no
+HTML (`assetsInlineLimit: 0` no `astro.config.mjs`); o `publicar.sh` aborta se encontrar um. O formulário de
+contato não envia nada ao site: só monta a mensagem e abre o WhatsApp.
 
 ## Como os números são gerados
 
