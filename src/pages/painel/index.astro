@@ -24,9 +24,13 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 
 		<dl class="grade totais" aria-live="polite">
 			{TOTAIS.map(([campo, rotulo]) => (
-				<div class="cartao"><dt>{rotulo}</dt><dd class="num" data-total={campo}>{dinheiro(total(campo))}</dd></div>
+				<div class="cartao"><dt>{rotulo}</dt><dd class="num" data-total={campo} data-valor="0">{dinheiro(total(campo))}</dd></div>
 			))}
 		</dl>
+
+		<div class="dist" aria-hidden="true">
+			<div class="barra">{["vermelho", "amarelo", "verde"].map((cor) => <i class={cor} data-dist={cor} style={`flex-grow:${carteira.filter((e) => e.cor === cor).length}`}></i>)}</div>
+		</div>
 
 		<form class="filtros" id="filtros">
 			<fieldset>
@@ -36,6 +40,9 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 					<label><input type="radio" name="cor" value={cor} /><span class={cor}>{SITUACAO[cor].rotulo} <b data-conta={cor}>{carteira.filter((e) => e.cor === cor).length}</b></span></label>
 				))}
 			</fieldset>
+			<label class="ramo">Buscar
+				<input type="search" name="nome" placeholder="Nome da empresa" autocomplete="off" />
+			</label>
 			<label class="ramo">Ramo
 				<select name="ramo">
 					<option value="">Todos</option>
@@ -46,18 +53,19 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 
 		<ul class="lista" id="lista">
 			{carteira.map((e) => (
-				<li class="cartao empresa" data-cor={e.cor} data-ramo={e.ramo} data-totais={JSON.stringify(e.totais ?? {})}>
+				<li class="cartao empresa" data-surge style={`--i:${Math.min(carteira.indexOf(e), 6)}`} data-cor={e.cor} data-ramo={e.ramo} data-nome={e.nome.toLowerCase()} data-totais={JSON.stringify(e.totais ?? {})}>
 					<div class="cab">
 						<span class={`sit ${e.cor}`} data-sinal={SITUACAO[e.cor].sinal}>{SITUACAO[e.cor].rotulo}</span>
-						<h2><a href={url(`/painel/${e.cnpj}/`)}>{e.nome}</a></h2>
+						<h2><a href={url(`/painel/${e.cnpj}/`)} style={`view-transition-name:e${e.cnpj}`}>{e.nome}</a></h2>
 						<p class="meta">{e.ramo} · {e.cidade}</p>
 					</div>
 					<p class="motivo">{e.motivo}</p>
 					{e.totais && (
 						<dl class="valores">
-							<div><dt>A pagar</dt><dd class="num">{dinheiro(e.totais.aPagar)}</dd></div>
-							<div><dt>Crédito disponível</dt><dd class="num">{dinheiro(e.totais.creditoDisponivel)}</dd></div>
-							<div><dt>Crédito travado</dt><dd class="num">{dinheiro(e.totais.creditoTravado)}</dd></div>
+							<div><dt class="ponto ciano">A pagar</dt><dd class="num">{dinheiro(e.totais.aPagar)}</dd></div>
+							<div><dt class="ponto verde">Crédito disponível</dt><dd class="num">{dinheiro(e.totais.creditoDisponivel)}</dd></div>
+							<div><dt class="ponto amarelo">Crédito travado</dt><dd class="num">{dinheiro(e.totais.creditoTravado)}</dd></div>
+							<div class="barra" aria-hidden="true"><i class="ciano" style={`flex-grow:${e.totais.aPagar}`}></i><i class="verde" style={`flex-grow:${e.totais.creditoDisponivel}`}></i><i class="amarelo" style={`flex-grow:${e.totais.creditoTravado}`}></i></div>
 						</dl>
 					)}
 				</li>
@@ -69,39 +77,45 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 
 <script>
 	// Sem JavaScript a carteira inteira continua visível; o script só filtra e refaz os totais.
+	import { contar } from "../../scripts/vida.ts";
 	const form = document.getElementById("filtros") as HTMLFormElement;
 	const itens = [...document.querySelectorAll<HTMLElement>("#lista > li")];
-	const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 	function aplicar() {
 		const dados = new FormData(form);
-		const cor = dados.get("cor"), ramo = dados.get("ramo");
-		const soma: Record<string, number> = {};
-		let visiveis = 0;
+		const cor = dados.get("cor"), ramo = dados.get("ramo"), nome = String(dados.get("nome")).trim().toLowerCase();
+		const soma: Record<string, number> = {}, porCor: Record<string, number> = {};
 		for (const li of itens) {
-			const mostra = (!cor || li.dataset.cor === cor) && (!ramo || li.dataset.ramo === ramo);
+			const mostra = (!cor || li.dataset.cor === cor) && (!ramo || li.dataset.ramo === ramo) && li.dataset.nome!.includes(nome);
 			li.hidden = !mostra;
 			if (!mostra) continue;
-			visiveis++;
+			li.classList.add("visto"); // item filtrado pode nunca ter entrado na tela
+			porCor[li.dataset.cor!] = (porCor[li.dataset.cor!] ?? 0) + 1;
 			for (const [k, v] of Object.entries(JSON.parse(li.dataset.totais!))) soma[k] = (soma[k] ?? 0) + (v as number);
 		}
-		for (const dd of document.querySelectorAll<HTMLElement>("[data-total]")) dd.textContent = brl.format(soma[dd.dataset.total!] ?? 0);
-		document.getElementById("vazio")!.hidden = visiveis > 0;
+		for (const dd of document.querySelectorAll<HTMLElement>("[data-total]")) contar(dd, Math.round((soma[dd.dataset.total!] ?? 0) * 100) / 100);
+		for (const i of document.querySelectorAll<HTMLElement>("[data-dist]")) i.style.flexGrow = String(porCor[i.dataset.dist!] ?? 0);
+		document.getElementById("vazio")!.hidden = itens.some((li) => !li.hidden);
 	}
-	form.addEventListener("change", aplicar);
-	form.addEventListener("reset", () => setTimeout(aplicar));
+	// a transição de visualização anima a reorganização da lista onde o navegador suporta
+	const suave = () => (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(aplicar) : aplicar());
+	form.addEventListener("input", suave);
+	form.addEventListener("reset", () => setTimeout(suave));
 	aplicar(); // o navegador pode restaurar um filtro ao voltar do detalhe
 </script>
+
 
 <style>
 	.painel { padding: 1.5rem 0 4rem; }
 	.painel h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); margin: 1.5rem 0 1rem; }
 	.totais .cartao { padding: .9rem 1rem; }
-	.totais { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); margin: 0 0 1.5rem; }
+	.totais { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); margin: 0 0 1.5rem; }
 	.totais dt { color: var(--sec); font-size: .9rem; }
 	.totais dd { margin: .2rem 0 0; font-size: clamp(1.02rem, 3.2vw, 1.55rem); }
 
-	.filtros { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; margin-bottom: 1.2rem; }
+	.dist { margin-bottom: 1.4rem; }
+	.dist .barra { height: 6px; }
+	.filtros { position: sticky; top: 60px; z-index: 4; padding: .8rem 0; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(10px); display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: end; margin-bottom: 1.2rem; }
 	fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 	legend, .ramo { color: var(--sec); font-size: .85rem; padding: 0; margin-bottom: .4rem; }
 	.filtros label:has(input[type="radio"]) { position: relative; cursor: pointer; }
@@ -112,11 +126,14 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 	.filtros input:focus-visible + span { outline: 3px solid var(--agua); outline-offset: 3px; }
 	.filtros b { font: 500 .8rem var(--mono); color: var(--sec); }
 	.ramo { display: grid; gap: .4rem; margin: 0; }
-	select { min-height: 44px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--txt); font: inherit; }
+	select, input[type="search"] { min-height: 44px; padding: 0 .8rem; border-radius: 10px; border: 1px solid var(--borda); background: var(--sup); color: var(--txt); font: inherit; }
 
 	.lista { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
-	.empresa { display: grid; gap: .8rem 1.5rem; position: relative; transition: border-color .15s; }
-	.empresa:hover { border-color: var(--ciano); }
+	.empresa { display: grid; gap: .8rem 1.5rem; transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .6s; }
+	.empresa.visto:hover { transform: translateX(4px); }
+	.ciano { --cor: var(--ciano); }
+	.ponto::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cor); margin-right: .4rem; }
+	.valores .barra { grid-column: 1 / -1; height: 5px; }
 	.empresa[data-cor="vermelho"] { border-left: 4px solid var(--vermelho); }
 	.empresa[data-cor="amarelo"] { border-left: 4px solid var(--amarelo); }
 	.empresa[data-cor="verde"] { border-left: 4px solid var(--verde); }
@@ -126,7 +143,7 @@ const total = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0),
 	.meta, .motivo { margin: 0; color: var(--sec); font-size: .93rem; }
 	.motivo { color: var(--txt); }
 	.valores { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem 1.2rem; margin: 0; }
-	.valores dt { color: var(--sec); font-size: .8rem; }
+	.valores dt { color: var(--sec) !important; font-size: .8rem; }
 	.valores dd { margin: 0; }
 	@media (min-width: 900px) {
 		.empresa { grid-template-columns: 1.1fr 1.4fr 1.8fr; align-items: center; }

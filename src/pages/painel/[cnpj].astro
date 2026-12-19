@@ -1,7 +1,7 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import { SITUACAO, WHATS, url } from "../../data/site.mjs";
-import { carteiraDemo } from "../../lib/carteira.mjs";
+import { carteiraDemo, posicaoDemo } from "../../lib/carteira.mjs";
 import { dinheiro, vencimentoDoPa } from "../../lib/cbs/situacao.mjs";
 
 export async function getStaticPaths() {
@@ -16,6 +16,8 @@ const chave = (c) => `${c.slice(0, 6)}…${c.slice(-6)}`;
 const data = (iso) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 const v = (n) => dinheiro(n ?? 0);
 const cnpjFmt = `${e.cnpj.slice(0, 2)}.${e.cnpj.slice(2, 5)}.${e.cnpj.slice(5)}`;
+const hoje = posicaoDemo();
+const maiorPa = Math.max(1, ...(d?.debitos ?? []).map((a) => a.debitos.reduce((t, x) => t + x.cbs.apurado, 0)));
 const TIPO = { 1: "Adquirente (RAD)", 2: "Contribuinte (PCONT)" };
 const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) => p.composicao.map((c) => ({ ...c, dataArrecadacao: g.dataArrecadacao, numeroDARF: p.numeroDARF, tipo: p.tipo }))));
 ---
@@ -25,7 +27,7 @@ const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) =
 		<p class="aviso-demo"><strong>Demonstração.</strong> Empresa e valores fictícios, gerados por simulador da API da Receita.</p>
 		<p class="volta"><a href={url("/painel/")}>← Carteira</a></p>
 		<span class={`sit ${e.cor}`} data-sinal={SITUACAO[e.cor].sinal}>{SITUACAO[e.cor].rotulo}</span>
-		<h1>{e.nome}</h1>
+		<h1 style={`view-transition-name:e${e.cnpj}`}>{e.nome}</h1>
 		<p class="meta">{e.ramo} · {e.cidade} · CNPJ base <span class="num">{cnpjFmt}</span></p>
 		<p class="motivo">{e.motivo}</p>
 
@@ -39,6 +41,22 @@ const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) =
 					<div class="cartao"><dt>Crédito disponível</dt><dd class="num">{v(e.totais.creditoDisponivel)}</dd></div>
 					<div class="cartao"><dt>Crédito travado</dt><dd class="num">{v(e.totais.creditoTravado)}</dd></div>
 				</dl>
+
+				<h2>CBS por período</h2>
+				<div class="cartao grafico">
+					{d.debitos.length === 0 && <p class="nada">Sem movimento no período.</p>}
+					{d.debitos.map((a, i) => {
+						const apurado = a.debitos.reduce((t, x) => t + x.cbs.apurado, 0), saldo = a.debitos.reduce((t, x) => t + x.cbs.saldoDevedor, 0);
+						return (
+							<div class="linha" data-surge style={`--i:${i}`}>
+								<span class="num">{a.pa}</span>
+								<div class="barra" style={`width:${Math.max(8, (apurado / maiorPa) * 100)}%`} role="img" aria-label={`${a.pa}: ${v(apurado - saldo)} pagos, ${v(saldo)} em aberto`}><i class="verde" style={`flex-grow:${apurado - saldo}`}></i><i class={vencimentoDoPa(a.pa) < hoje ? "vermelho" : "amarelo"} style={`flex-grow:${saldo}`}></i></div>
+								<span class="num">{v(saldo)} <small>em aberto</small></span>
+							</div>
+						);
+					})}
+					<p class="legenda"><span class="ponto verde">pago</span><span class="ponto amarelo">a vencer</span><span class="ponto vermelho">vencido</span></p>
+				</div>
 
 				<h2>Débitos nas vendas</h2>
 				{d.debitos.length === 0 && <p class="nada">Nenhum débito no período.</p>}
@@ -113,10 +131,19 @@ const linhasPagto = (grupos) => grupos.flatMap((g) => g.pagamentos.flatMap((p) =
 	.meta { color: var(--sec); }
 	.motivo { font-size: 1.1rem; max-width: 70ch; }
 	.totais .cartao { padding: .9rem 1rem; }
-	.totais { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); margin: 1.5rem 0 0; }
+	.totais { grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); margin: 1.5rem 0 0; }
 	.totais dt { color: var(--sec); font-size: .9rem; }
 	.totais dd { margin: .2rem 0 0; font-size: clamp(1.02rem, 3.2vw, 1.55rem); }
 	.nada { color: var(--sec); }
+	.grafico { display: grid; gap: 1rem; }
+	.linha { display: grid; grid-template-columns: 4.6rem 1fr; gap: .4rem .9rem; align-items: center; }
+	.linha .barra { height: 14px; }
+	.linha > :last-child { grid-column: 2; font-size: .85rem; }
+	.linha small, .legenda { color: var(--sec); font-size: .8rem; }
+	@media (min-width: 700px) { .linha { grid-template-columns: 4.6rem 1fr 13rem; } .linha > :last-child { grid-column: auto; text-align: right; } }
+	.legenda { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 0; }
+	.legenda span { color: var(--sec); }
+	.ponto::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cor); margin-right: .4rem; }
 	.rolagem { overflow-x: auto; border: 1px solid var(--borda); border-radius: var(--raio); margin-bottom: 1rem; background: var(--sup); }
 	table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .9rem; }
 	caption { text-align: left; padding: .8rem 1rem; color: var(--sec); font-size: .88rem; }

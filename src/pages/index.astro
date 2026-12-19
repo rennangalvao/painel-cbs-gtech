@@ -20,6 +20,9 @@ const FATOS = [
 	{ n: "4 h", texto: "é o prazo máximo da Receita para responder um pedido" },
 	{ n: "8 dias", texto: "de novidades por consulta: vem só o que mudou desde a última" },
 ];
+const soma = (campo) => carteira.reduce((t, e) => t + (e.totais?.[campo] ?? 0), 0);
+const T = { aPagar: soma("aPagar"), pago: soma("pago"), disponivel: soma("creditoDisponivel"), travado: soma("creditoTravado") };
+const FLUXO = ["POST /debitos/10000004 → 201 tíquete", "GET /situacao → EM_PROCESSAMENTO", "GET /situacao → CONCLUIDA", "GET /download → arquivo JSON"];
 const PASSOS = [
 	{ titulo: "A empresa gera a credencial", texto: "Na Plataforma CBS da Receita, com o CNPJ da matriz. Leva alguns minutos e a G-TECH acompanha." },
 	{ titulo: "A G-TECH conecta", texto: "O sistema passa a consultar a Receita sozinho, dentro do limite diário, e guarda o histórico." },
@@ -28,112 +31,164 @@ const PASSOS = [
 ---
 
 <Layout title="Painel CBS · G-TECH SYSTEMS" description="A Receita Federal abriu a API da Apuração Assistida da CBS. A G-TECH conecta a sua empresa e mostra débitos, créditos e pagamentos num painel só." atual="inicio">
-	<section class="sec heroi">
+	<section class="heroi">
+		<div class="aurora" aria-hidden="true"></div>
 		<div class="wrap heroi-grade">
 			<div>
-				<span class="olho">Reforma tributária · CBS</span>
-				<h1>Toda a CBS da sua empresa numa tela só.</h1>
-				<p class="sub">
+				<span class="olho" data-surge>Reforma tributária · CBS</span>
+				<h1 data-surge style="--i:1">Toda a CBS da sua empresa <span class="destaque">numa tela só.</span></h1>
+				<p class="sub" data-surge style="--i:2">
 					A Receita Federal abriu uma API com os débitos, os créditos e os pagamentos da CBS de cada CNPJ. A G-TECH liga o seu
 					sistema nela e mostra, em verde, amarelo ou vermelho, onde é preciso agir.
 				</p>
-				<div class="acoes">
+				<div class="acoes" data-surge style="--i:3">
 					<a class="btn btn-whats" href={WHATS} rel="noopener">Falar no WhatsApp</a>
-					<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando</a>
+					<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando <span aria-hidden="true">→</span></a>
 				</div>
 			</div>
-			<a class="previa cartao" href={url("/painel/")} aria-label="Abrir o painel de demonstração">
-				<span class="previa-topo"><span>Carteira</span><span class="num">demonstração</span></span>
+			<a class="previa cartao" href={url("/painel/")} aria-label="Abrir o painel de demonstração" data-surge style="--i:2">
+				<span class="previa-topo"><span><i class="pulso"></i>Carteira</span><span class="num">demonstração</span></span>
 				<ul>
-					{amostra.map((e) => (
-						<li>
+					{amostra.map((e, i) => (
+						<li data-surge style={`--i:${i + 4}`}>
 							<span class={`sit ${e.cor}`} data-sinal={SITUACAO[e.cor].sinal}>{SITUACAO[e.cor].rotulo}</span>
 							<span class="previa-nome">{e.nome}<small>{e.ramo}</small></span>
-							<span class="num">{dinheiro(e.totais.aPagar)}</span>
+							<span class="num" data-contar={e.totais.aPagar}>{dinheiro(e.totais.aPagar)}</span>
 						</li>
 					))}
 				</ul>
+				<span class="fluxo num" aria-hidden="true">{FLUXO.map((f, i) => <span style={`--n:${i}`}>{f}</span>)}</span>
 			</a>
+		</div>
+		<div class="faixa" aria-hidden="true">
+			<div>{[...RAMOS, ...RAMOS].map((r) => <span>{r.titulo}</span>)}</div>
 		</div>
 	</section>
 
 	<section class="sec">
 		<div class="wrap">
-			<span class="olho">O que mudou</span>
-			<h2>A Receita passou a entregar a apuração pronta.</h2>
-			<p class="sub">
+			<span class="olho" data-surge>O que mudou</span>
+			<h2 data-surge>A Receita passou a entregar a apuração pronta.</h2>
+			<p class="sub" data-surge>
 				Com a CBS, quem calcula o imposto é a própria Receita, nota por nota. Desde o fim de 2026 esse cálculo sai por uma API
 				gratuita: em vez de alguém entrar no portal CNPJ por CNPJ, o sistema busca tudo sozinho.
 			</p>
-			<div class="grade entrega">
-				{ENTREGA.map((i) => <article class="cartao"><h3>{i.titulo}</h3><p>{i.texto}</p></article>)}
+			<div class="bento">
+				<article class="cartao b3" data-surge>
+					<h3>{ENTREGA[0].titulo}</h3><p>{ENTREGA[0].texto}</p>
+					<div class="mini"><div class="barra"><i class="verde" style={`flex-grow:${T.pago}`}></i><i class="amarelo" style={`flex-grow:${T.aPagar}`}></i></div>
+					<small><span class="verde">pago</span> <b class="num" data-contar={T.pago}>{dinheiro(T.pago)}</b> · <span class="amarelo">a pagar</span> <b class="num" data-contar={T.aPagar}>{dinheiro(T.aPagar)}</b></small></div>
+				</article>
+				<article class="cartao b3" data-surge style="--i:1">
+					<h3>{ENTREGA[1].titulo}</h3><p>{ENTREGA[1].texto}</p>
+					<div class="mini"><div class="barra"><i class="verde" style={`flex-grow:${T.disponivel}`}></i><i class="amarelo" style={`flex-grow:${T.travado}`}></i></div>
+					<small><span class="verde">disponível</span> <b class="num" data-contar={T.disponivel}>{dinheiro(T.disponivel)}</b> · <span class="amarelo">travado</span> <b class="num" data-contar={T.travado}>{dinheiro(T.travado)}</b></small></div>
+				</article>
+				{ENTREGA.slice(2).map((x, i) => <article class="cartao b2" data-surge style={`--i:${i}`}><h3>{x.titulo}</h3><p>{x.texto}</p></article>)}
+				{FATOS.map((f, i) => <div class="cartao b2 fato" data-surge style={`--i:${i}`}><strong class="num destaque">{f.n}</strong><p>{f.texto}</p></div>)}
 			</div>
-			<dl class="fatos">
-				{FATOS.map((f) => <div><dt class="num">{f.n}</dt><dd>{f.texto}</dd></div>)}
-			</dl>
-			<p class="fonte">Fonte: <a href={DOC_OFICIAL} rel="noopener">documentação da Apuração Assistida da CBS</a>, versão de 11/12/2026.</p>
+			<p class="fonte">Barras: soma da carteira de demonstração. Regras e limites: <a href={DOC_OFICIAL} rel="noopener">documentação da Apuração Assistida da CBS</a>, versão de 11/12/2026.</p>
 		</div>
 	</section>
 
 	<section class="sec">
 		<div class="wrap">
-			<span class="olho">Para quem serve</span>
-			<h2>Qualquer empresa que emite ou recebe nota.</h2>
-			<div class="grade">
-				{RAMOS.map((r) => <article class="cartao"><h3>{r.titulo}</h3><p>{r.texto}</p></article>)}
+			<span class="olho" data-surge>Para quem serve</span>
+			<h2 data-surge>Qualquer empresa que emite ou recebe nota.</h2>
+			<div class="grade ramos">
+				{RAMOS.map((r, i) => <article class="cartao" data-surge style={`--i:${i % 4}`}><span class="num">{String(i + 1).padStart(2, "0")}</span><h3>{r.titulo}</h3><p>{r.texto}</p></article>)}
 			</div>
 		</div>
 	</section>
 
 	<section class="sec">
 		<div class="wrap">
-			<span class="olho">Como funciona</span>
-			<h2>Três passos para sair do portal.</h2>
-			<ol class="grade passos">
-				{PASSOS.map((p, i) => <li class="cartao"><span class="num">{String(i + 1).padStart(2, "0")}</span><h3>{p.titulo}</h3><p>{p.texto}</p></li>)}
+			<span class="olho" data-surge>Como funciona</span>
+			<h2 data-surge>Três passos para sair do portal.</h2>
+			<ol class="passos">
+				{PASSOS.map((p, i) => <li data-surge style={`--i:${i}`}><span class="num">{i + 1}</span><h3>{p.titulo}</h3><p>{p.texto}</p></li>)}
 			</ol>
-			<p class="aviso-demo">
+			<p class="aviso-demo" data-surge>
 				<strong>Onde estamos:</strong> o painel publicado roda com empresas fictícias, num simulador que reproduz a API da Receita.
 				A ligação com a API real acontece empresa por empresa, quando cada uma gera a sua credencial.
 			</p>
 		</div>
 	</section>
 
-	<section class="sec fecho">
+	<section class="sec">
 		<div class="wrap">
-			<h2>Quer ver a CBS da sua empresa assim?</h2>
-			<p class="sub">Chame a G-TECH. A gente explica o que a sua empresa precisa gerar na Receita e monta o painel com você.</p>
-			<div class="acoes">
-				<a class="btn btn-whats" href={WHATS} rel="noopener">Falar no WhatsApp</a>
-				<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando</a>
+			<div class="fecho cartao" data-surge>
+				<h2>Quer ver a CBS da sua empresa assim?</h2>
+				<p class="sub">Chame a G-TECH. A gente explica o que a sua empresa precisa gerar na Receita e monta o painel com você.</p>
+				<div class="acoes">
+					<a class="btn btn-whats" href={WHATS} rel="noopener">Falar no WhatsApp</a>
+					<a class="btn btn-linha" href={url("/painel/")}>Ver o painel funcionando <span aria-hidden="true">→</span></a>
+				</div>
 			</div>
 		</div>
 	</section>
 </Layout>
 
 <style>
-	.heroi { background: radial-gradient(900px 420px at 85% 0%, color-mix(in srgb, var(--ciano) 16%, transparent), transparent 70%); }
-	.heroi-grade { display: grid; gap: 2.5rem; align-items: center; }
+	.heroi { position: relative; overflow: hidden; padding: clamp(3rem, 9vw, 6.5rem) 0 0; }
+	.aurora { position: absolute; inset: -30% -10% auto; height: 620px; filter: blur(70px); opacity: .55; pointer-events: none;
+		background: radial-gradient(40% 50% at 25% 40%, var(--ciano), transparent 70%), radial-gradient(35% 45% at 70% 30%, var(--agua), transparent 70%), radial-gradient(30% 40% at 55% 70%, color-mix(in srgb, var(--cobre) 70%, transparent), transparent 70%);
+		animation: aurora 16s ease-in-out infinite alternate; }
+	@keyframes aurora { to { transform: translate3d(6%, 8%, 0) rotate(8deg) scale(1.15); } }
+	.heroi-grade { position: relative; display: grid; gap: 2.5rem; align-items: center; }
 	@media (min-width: 900px) { .heroi-grade { grid-template-columns: 1.15fr 1fr; } }
-	.previa { display: block; color: var(--txt); text-decoration: none; padding: 1rem; box-shadow: 0 30px 80px -40px color-mix(in srgb, var(--ciano) 60%, transparent); transition: transform .2s; }
-	.previa:hover { transform: translateY(-4px); }
+	.btn span { transition: transform .2s; }
+	.btn:hover span { transform: translateX(4px); }
+
+	.previa { display: block; color: var(--txt); text-decoration: none; padding: 1rem; backdrop-filter: blur(14px); background: color-mix(in srgb, var(--sup) 78%, transparent); box-shadow: inset 0 1px 0 #ffffff1a, 0 40px 90px -40px color-mix(in srgb, var(--ciano) 70%, transparent); }
+	@media (min-width: 900px) and (prefers-reduced-motion: no-preference) { .previa { transform: perspective(1200px) rotateY(-7deg) rotateX(3deg); transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .6s; } .previa.visto:hover { transform: perspective(1200px) translateY(-4px); } }
 	.previa-topo { display: flex; justify-content: space-between; color: var(--sec); font-size: .85rem; padding: 0 .3rem .7rem; border-bottom: 1px solid var(--borda); }
+	.pulso { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); margin-right: .5rem; animation: pulso 2s infinite; }
+	@keyframes pulso { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--verde) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
 	.previa ul { list-style: none; margin: 0; padding: 0; }
 	.previa li { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; padding: .75rem .3rem; border-bottom: 1px solid var(--borda); font-size: .92rem; }
-	.previa li:last-child { border-bottom: 0; }
 	.previa-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 	.previa-nome small { display: block; color: var(--sec); font-weight: 400; }
 	@media (max-width: 480px) { .previa li { grid-template-columns: 1fr auto; } .previa .sit { grid-column: 1 / -1; justify-self: start; } }
+	/* as quatro chamadas do fluxo oficial, uma de cada vez */
+	.fluxo { display: grid; margin-top: .8rem; padding: .55rem .7rem; border-radius: 8px; background: var(--bg); color: var(--agua); font-size: .74rem; overflow: hidden; }
+	.fluxo span { grid-area: 1 / 1; opacity: 0; animation: fluxo 10s infinite; animation-delay: calc(var(--n) * 2.5s); white-space: nowrap; }
+	.fluxo span::before { content: "› "; color: var(--sec); }
+	@keyframes fluxo { 0% { opacity: 0; transform: translateY(8px); } 3%, 22% { opacity: 1; transform: none; } 25%, 100% { opacity: 0; transform: translateY(-8px); } }
+	@media (prefers-reduced-motion: reduce) { .fluxo span:first-child { opacity: 1; } }
 
-	.entrega { margin-top: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+	.faixa { position: relative; margin-top: clamp(3rem, 7vw, 5rem); border-block: 1px solid var(--borda); overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+	.faixa div { display: flex; width: max-content; animation: faixa 40s linear infinite; }
+	.faixa span { padding: .9rem 1.6rem; color: var(--sec); font: 500 .85rem var(--mono); text-transform: uppercase; letter-spacing: .1em; white-space: nowrap; }
+	.faixa span::after { content: "✦"; margin-left: 3.2rem; color: var(--cobre); }
+	@keyframes faixa { to { transform: translateX(-50%); } }
+
+	.bento { display: grid; gap: 1rem; margin-top: 2.2rem; grid-template-columns: repeat(6, 1fr); }
+	.b3, .b2 { grid-column: span 6; }
+	@media (min-width: 640px) { .b3 { grid-column: span 3; } .b2 { grid-column: span 3; } }
+	@media (min-width: 900px) { .b2 { grid-column: span 2; } }
 	.cartao p { color: var(--sec); margin: 0; font-size: .98rem; }
-	.fatos { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); margin: 2.5rem 0 1rem; }
-	.fatos dt { font-size: clamp(2rem, 6vw, 3rem); color: var(--ciano); line-height: 1; }
-	.fatos dd { margin: .5rem 0 0; color: var(--sec); }
-	.fonte { color: var(--sec); font-size: .88rem; }
-	.passos { list-style: none; padding: 0; margin: 2rem 0; }
-	.passos .num { color: var(--cobre); display: block; margin-bottom: .6rem; }
-	.fecho { text-align: center; }
+	.mini { margin-top: 1.4rem; display: grid; gap: .6rem; }
+	.mini small { color: var(--sec); font-size: .8rem; }
+	.mini b { color: var(--txt); font-weight: 500; }
+	.fato strong { display: block; font-size: clamp(2.4rem, 7vw, 3.6rem); line-height: 1; margin-bottom: .6rem; width: fit-content; }
+	.fonte { color: var(--sec); font-size: .85rem; margin-top: 1rem; }
+	.ramos { margin-top: 2rem; }
+	.ramos .num { color: var(--cobre); font-size: .8rem; display: block; margin-bottom: 1.4rem; }
+	.ramos .cartao { transition: transform .25s cubic-bezier(.2, .7, .2, 1), opacity .6s; }
+	.ramos .cartao.visto:hover { transform: translateY(-5px); }
+
+	.passos { list-style: none; padding: 0; margin: 2.5rem 0; display: grid; gap: 2rem; position: relative; }
+	.passos li { position: relative; padding-left: 3.6rem; }
+	.passos .num { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--ciano); color: var(--ciano); background: var(--bg); box-shadow: 0 0 24px -6px var(--ciano); }
+	.passos li:not(:last-child)::before { content: ""; position: absolute; left: 1.25rem; top: 2.5rem; bottom: -2rem; width: 1px; background: linear-gradient(var(--ciano), var(--borda)); }
+	.passos p { color: var(--sec); margin: 0; }
+	@media (min-width: 800px) {
+		.passos { grid-template-columns: repeat(3, 1fr); }
+		.passos li { padding: 3.6rem 0 0; }
+		.passos li:not(:last-child)::before { left: 2.5rem; right: -2rem; top: 1.25rem; bottom: auto; width: auto; height: 1px; background: linear-gradient(90deg, var(--ciano), var(--borda)); }
+	}
+	.fecho { text-align: center; padding: clamp(2.5rem, 7vw, 5rem) 1.5rem; overflow: hidden; background: radial-gradient(60% 120% at 50% 120%, color-mix(in srgb, var(--ciano) 30%, transparent), transparent 70%), var(--sup); }
 	.fecho .sub { margin-inline: auto; }
 	.fecho .acoes { justify-content: center; }
 </style>

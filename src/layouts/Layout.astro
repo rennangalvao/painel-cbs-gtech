@@ -1,4 +1,5 @@
 ---
+import "@fontsource-variable/bricolage-grotesque/wdth.css";
 import "../styles.css";
 import { EMPRESA, WHATS, DOC_OFICIAL, url } from "../data/site.mjs";
 
@@ -14,6 +15,7 @@ const { title, description, atual } = Astro.props;
 <html lang="pt-BR">
 	<head>
 		<meta charset="UTF-8" />
+		<script is:inline>document.documentElement.classList.add("js");</script>
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
@@ -48,5 +50,9 @@ const { title, description, atual } = Astro.props;
 				</p>
 			</div>
 		</footer>
+		<script>
+			import { iniciar } from "../scripts/vida.ts";
+			iniciar();
+		</script>
 	</body>
 </html>
