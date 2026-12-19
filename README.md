@@ -31,6 +31,12 @@ passar a renderizar no servidor, com a credencial fora do repositório.
 ```sh
 npm run dev      # servidor local
 npm test         # simulador, cliente, semáforo e carteira
-npm run build    # gera dist/ (pronto para Cloudflare Pages)
+npm run build    # gera dist/
+./publicar.sh    # testa, monta e publica em https://painel-cbs-gtech.pages.dev
 ./previa.sh      # testa, monta e publica a prévia interna em http://cortex/api-ipr/
 ```
+
+## Segredos
+
+Nenhum segredo fica nesta pasta. O token e o ID da conta do Cloudflare estão em
+`~/.config/painel-cbs.env` (permissão 600, fora de qualquer repositório), lidos só pelo `publicar.sh`.

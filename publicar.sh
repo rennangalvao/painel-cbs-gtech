@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Publica o site no Cloudflare Pages (D-api-ipr-005): testa, monta e envia o dist/.
-# O token vem de Specter/.env (variável CLOUDFLARE_API_KEY) e só existe dentro deste processo.
+# Uso: ./publicar.sh           publica
+#      ./publicar.sh --checar  só confere se o token alcança o projeto
 set -euo pipefail
 cd "$(dirname "$0")"
 PROJETO=painel-cbs-gtech
-ENV_FILE="${SPECTER_ENV:-/storage/projects/developer/Specter/.env}"
-CLOUDFLARE_API_TOKEN="$(grep -E '^CLOUDFLARE_API_KEY=' "$ENV_FILE" | cut -d= -f2- | tr -d "\"'\r ")"
-[ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "✗ CLOUDFLARE_API_KEY não encontrado em $ENV_FILE"; exit 1; }
-export CLOUDFLARE_API_TOKEN
-# Token sem permissão de listar contas precisa do ID da conta (não é segredo; fica no mesmo .env).
-CLOUDFLARE_ACCOUNT_ID="$(grep -E '^CLOUDFLARE_ACCOUNT_ID=' "$ENV_FILE" | cut -d= -f2- | tr -d "\"'\r " || true)"
-[ -z "$CLOUDFLARE_ACCOUNT_ID" ] || export CLOUDFLARE_ACCOUNT_ID
+# Segredos ficam fora do projeto e de qualquer repositório: arquivo 600 em ~/.config (mesmo
+# padrão de healthchecks.env e dev-monitor.token). Precisa de CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID.
+SEGREDOS="${PAINEL_CBS_ENV:-$HOME/.config/painel-cbs.env}"
+[ -r "$SEGREDOS" ] || { echo "✗ não achei $SEGREDOS"; exit 1; }
+[ "$(stat -c %a "$SEGREDOS")" = 600 ] || { echo "✗ $SEGREDOS precisa ser 600 (chmod 600)"; exit 1; }
+set -a; . "$SEGREDOS"; set +a
+: "${CLOUDFLARE_API_TOKEN:?falta CLOUDFLARE_API_TOKEN em $SEGREDOS}" "${CLOUDFLARE_ACCOUNT_ID:?falta CLOUDFLARE_ACCOUNT_ID em $SEGREDOS}"
+[ "${1:-}" = "--checar" ] && { npx -y wrangler pages project list 2>&1 | grep -E "$PROJETO|ERROR|error" ; exit; }
 npm test
 npm run build
 # O projeto já existe no Cloudflare (criado em 19/12/2026 com `pages project create --force`).
