@@ -1,0 +1,63 @@
+@font-face { font-family: "Inter"; src: url("./assets/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("./assets/fonts/jetbrainsmono-latin.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* Tokens da marca G-TECH (gtech-site), mais as três cores do semáforo. */
+:root {
+	--bg: #0b1018; --sup: #111a26; --sup2: #16212f; --borda: #22324a;
+	--txt: #eef3f8; --sec: #a8b4c5;
+	--ciano: #2bb3e8; --agua: #34c3b7; --cobre: #d08a5b; --whats: #25d366;
+	--verde: #3ecf8e; --amarelo: #f2c14e; --vermelho: #ff6b6b;
+	--raio: 14px; --mono: "JetBrains Mono", ui-monospace, monospace;
+	color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+body { margin: 0; background: var(--bg); color: var(--txt); font: 400 17px/1.6 Inter, system-ui, sans-serif; overflow-x: hidden; }
+a { color: var(--ciano); }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; letter-spacing: -.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 6vw, 3.7rem); font-weight: 800; }
+h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); font-weight: 800; }
+h3 { font-size: 1.1rem; font-weight: 600; }
+p { margin: 0 0 1em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--agua); outline-offset: 3px; border-radius: 6px; }
+.pular { position: absolute; left: -999px; }
+.pular:focus { left: 1rem; top: 1rem; z-index: 10; background: var(--sup2); padding: .6rem 1rem; }
+
+.wrap { width: min(1120px, 100% - 2.5rem); margin-inline: auto; }
+.sec { padding: clamp(3.5rem, 9vw, 6.5rem) 0; }
+.sec + .sec { border-top: 1px solid var(--borda); }
+.olho { font: 500 .8rem var(--mono); color: var(--agua); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 1rem; display: block; }
+.sub { color: var(--sec); font-size: 1.12rem; max-width: 60ch; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.topo { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--borda); }
+.topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; }
+.marca { white-space: nowrap; font-weight: 800; letter-spacing: .04em; color: var(--txt); text-decoration: none; }
+.marca b { color: var(--ciano); }
+.topo nav { display: flex; gap: .4rem; align-items: center; }
+.topo nav a { color: var(--sec); text-decoration: none; padding: .5rem .7rem; border-radius: 8px; font-size: .95rem; }
+@media (max-width: 480px) { .marca { font-size: .92rem; } .topo nav { gap: 0; } .topo nav a { padding: .5rem .4rem; font-size: .9rem; } .topo nav a.so-largo { display: none; } }
+.topo nav a:hover, .topo nav a[aria-current] { color: var(--txt); background: var(--sup2); }
+
+.btn { display: inline-flex; align-items: center; gap: .5rem; min-height: 48px; padding: .7rem 1.3rem; border-radius: 999px; font-weight: 600; text-decoration: none; border: 1px solid transparent; transition: transform .15s, background .15s; }
+.btn:hover { transform: translateY(-2px); }
+.btn-whats { background: var(--whats); color: #06240f; }
+.btn-linha { border-color: var(--borda); color: var(--txt); background: var(--sup); }
+.acoes { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.8rem; }
+
+.cartao { background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1.3rem; }
+.grade { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+
+/* Semáforo: cor + sinal + rótulo, nunca só a cor (FR-012). */
+.sit { display: inline-flex; align-items: center; gap: .45rem; font: 500 .8rem var(--mono); padding: .25rem .7rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.sit::before { content: attr(data-sinal); display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--cor); color: var(--bg); font-weight: 800; font-size: .7rem; }
+.verde { --cor: var(--verde); } .amarelo { --cor: var(--amarelo); } .vermelho { --cor: var(--vermelho); } .semdados { --cor: var(--sec); }
+.verde, .amarelo, .vermelho, .semdados { color: var(--cor); }
+
+.aviso-demo { background: color-mix(in srgb, var(--cobre) 14%, var(--sup)); border: 1px solid color-mix(in srgb, var(--cobre) 50%, transparent); color: var(--txt); border-radius: 10px; padding: .7rem 1rem; font-size: .93rem; }
+.aviso-demo strong { color: var(--cobre); }
+
+.rodape { border-top: 1px solid var(--borda); padding: 2rem 0 3rem; color: var(--sec); font-size: .9rem; }
+.rodape p { margin: 0 0 .4rem; max-width: 75ch; }

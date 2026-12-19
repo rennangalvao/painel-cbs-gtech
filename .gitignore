@@ -22,3 +22,11 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+.claude/
+.specify/
+specs/
+CLAUDE.md
+spec.md
+.specter-setup.log
+.serena/
+dist-cortex/

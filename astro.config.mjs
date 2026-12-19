@@ -1,5 +1,5 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 
-// https://astro.build/config
-export default defineConfig({});
+// BASE_PATH serve a prévia em subcaminho no cortex (http://cortex/api-ipr/); na publicação fica "/".
+export default defineConfig({ base: process.env.BASE_PATH ?? '/' });

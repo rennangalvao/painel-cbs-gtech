@@ -1,0 +1,15 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { url } from "../data/site.mjs";
+---
+
+<Layout title="Página não encontrada · Painel CBS G-TECH" description="Página não encontrada.">
+	<section class="wrap sec">
+		<h1>Essa página não existe.</h1>
+		<p class="sub">A empresa ou o endereço que você abriu não faz parte da carteira de demonstração.</p>
+		<div class="acoes">
+			<a class="btn btn-linha" href={url("/painel/")}>Ir para a carteira</a>
+			<a class="btn btn-linha" href={url("/")}>Página inicial</a>
+		</div>
+	</section>
+</Layout>
