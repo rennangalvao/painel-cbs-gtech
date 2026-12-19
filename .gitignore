@@ -34,3 +34,7 @@ spec.md
 .serena/
 dist-cortex/
 .netlify/
+AGENTS.md
+.clinerules
+previa.sh
+.vscode/

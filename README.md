@@ -33,7 +33,6 @@ npm run dev      # servidor local
 npm test         # simulador, cliente, semáforo e carteira
 npm run build    # gera dist/
 ./publicar.sh    # testa, monta e publica em https://painel-cbs-gtech.pages.dev
-./previa.sh      # testa, monta e publica a prévia interna em http://cortex/api-ipr/
 ```
 
 ## Segredos
